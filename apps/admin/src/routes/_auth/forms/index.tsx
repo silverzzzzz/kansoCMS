@@ -36,7 +36,7 @@ function FormsPage() {
               <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
                 <tr>
                   <th className="px-4 py-3 font-medium">名前</th>
-                  <th className="px-4 py-3 font-medium">slug</th>
+                  <th className="px-4 py-3 font-medium">スラッグ</th>
                   <th className="px-4 py-3 font-medium">送信</th>
                   <th className="px-4 py-3 font-medium">Turnstile</th>
                   <th className="px-4 py-3 font-medium">更新日時</th>

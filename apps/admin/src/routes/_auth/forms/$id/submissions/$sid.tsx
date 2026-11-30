@@ -1,3 +1,4 @@
+import type { FormField } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -10,11 +11,31 @@ import { PageHeading } from '../../../../../components/PageHeading.tsx'
 import { NotFoundPanel } from '../../../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../../../components/ui.tsx'
 import { formatDateTime } from '../../../../../lib/datetime.ts'
+import { defaultPasskeyName } from '../../../../../lib/passkey.ts'
 import { loadRecord, recordId } from '../../../../../lib/route-records.ts'
 
 function displayValue(value: string | boolean | undefined): string {
   if (typeof value === 'boolean') return value ? 'はい' : 'いいえ'
   return value === undefined ? '—' : value
+}
+
+/** A select stores the option's value; show the label the visitor chose. */
+function fieldValue(field: FormField, value: string | boolean | undefined): string {
+  if (field.type === 'select' && typeof value === 'string') {
+    return field.options.find((option) => option.value === value)?.label ?? value
+  }
+  return displayValue(value)
+}
+
+const regionNames = new Intl.DisplayNames(['ja'], { type: 'region' })
+
+function countryName(code: string | null | undefined): string {
+  if (!code) return '—'
+  try {
+    return regionNames.of(code) ?? code
+  } catch {
+    return code
+  }
 }
 
 export const Route = createFileRoute('/_auth/forms/$id/submissions/$sid')({
@@ -128,7 +149,7 @@ function SubmissionPage() {
                   {field.label}
                 </th>
                 <td className="whitespace-pre-wrap px-4 py-3">
-                  {displayValue(item.dataJson[field.name])}
+                  {fieldValue(field, item.dataJson[field.name])}
                 </td>
               </tr>
             ))}
@@ -161,8 +182,20 @@ function SubmissionPage() {
             <dd className="mt-1 break-all">{meta.ip ?? '—'}</dd>
           </div>
           <div>
-            <dt className="font-medium text-neutral-600">User-Agent</dt>
-            <dd className="mt-1 break-all">{meta.userAgent ?? '—'}</dd>
+            <dt className="font-medium text-neutral-600">端末とブラウザ</dt>
+            <dd className="mt-1">
+              {meta.userAgent ? (
+                <>
+                  {defaultPasskeyName(meta.userAgent)}
+                  <details className="mt-1 text-xs text-neutral-500">
+                    <summary className="cursor-pointer">ブラウザからの情報 (User-Agent)</summary>
+                    <p className="mt-1 break-all">{meta.userAgent}</p>
+                  </details>
+                </>
+              ) : (
+                '—'
+              )}
+            </dd>
           </div>
           <div>
             <dt className="font-medium text-neutral-600">リファラー</dt>
@@ -170,7 +203,7 @@ function SubmissionPage() {
           </div>
           <div>
             <dt className="font-medium text-neutral-600">国</dt>
-            <dd className="mt-1">{meta.country ?? '—'}</dd>
+            <dd className="mt-1">{countryName(meta.country)}</dd>
           </div>
         </dl>
       </section>

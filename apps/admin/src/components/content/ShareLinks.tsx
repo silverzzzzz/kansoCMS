@@ -50,8 +50,8 @@ export function ShareLinks({ kind, id }: { kind: 'page' | 'post'; id: number }) 
         </Button>
       </div>
       <p className="mt-2 text-xs text-neutral-500">
-        ログイン不要で 7 日間有効な下書きプレビュー URL を発行します。noindex/no-follow
-        で出力されます。
+        ログインしていない人にも下書きを見せられる URL を発行します。7
+        日間有効で、検索エンジンには表示されません。
       </p>
       {error && (
         <div className="mt-3">

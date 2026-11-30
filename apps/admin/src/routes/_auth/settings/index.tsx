@@ -218,7 +218,7 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           </SelectField>
           <SelectField
             label="テーマ"
-            hint="公開サイトの見た目。テーマの追加方法は README の Themes を参照。"
+            hint="公開サイトの見た目を選びます。テーマの追加は開発者向けの説明 (README) にあります。"
             error={siteErrors.theme}
             name="theme"
             value={site.theme}

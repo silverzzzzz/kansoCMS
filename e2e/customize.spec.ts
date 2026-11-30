@@ -68,15 +68,15 @@ test.describe('customize editor', () => {
 
       await page.getByLabel('追加するセクション').selectOption('hero')
       await page.getByRole('button', { name: '追加', exact: true }).click()
-      await page.getByLabel('Heading', { exact: true }).fill(heading)
+      await page.getByLabel('見出し', { exact: true }).fill(heading)
 
       const preview = page.frameLocator('iframe[title="プレビュー"]')
       await expect(preview.getByRole('heading', { name: heading })).toBeVisible()
 
       await page.getByLabel('追加するセクション').selectOption('cta')
       await page.getByRole('button', { name: '追加', exact: true }).click()
-      await page.getByLabel('Button label', { exact: true }).fill(ctaLabel)
-      await page.getByLabel('Button link', { exact: true }).fill('/contact')
+      await page.getByLabel('ボタンの文字', { exact: true }).fill(ctaLabel)
+      await page.getByLabel('ボタンのリンク先', { exact: true }).fill('/contact')
     })
 
     await test.step('guard unsaved changes against in-app navigation', async () => {
@@ -94,7 +94,9 @@ test.describe('customize editor', () => {
 
     await test.step('reorder, save and verify the public page', async () => {
       // Move the CTA above the hero, then back, exercising the reorder buttons.
-      const rows = page.locator('li', { has: page.getByRole('button', { name: 'Call to action' }) })
+      const rows = page.locator('li', {
+        has: page.getByRole('button', { name: '行動を促すボタン' }),
+      })
       await rows.getByRole('button', { name: '上へ移動' }).click()
       await rows.getByRole('button', { name: '下へ移動' }).click()
 
@@ -112,8 +114,8 @@ test.describe('customize editor', () => {
     await test.step('edit theme settings and see them on the public site', async () => {
       const footerText = `E2E footer ${suffix}`
       await page.getByRole('button', { name: 'テーマ設定', exact: true }).click()
-      await page.getByLabel('Footer text', { exact: true }).fill(footerText)
-      await page.getByLabel('Footer text', { exact: true }).press('Control+s')
+      await page.getByLabel('フッターの文言', { exact: true }).fill(footerText)
+      await page.getByLabel('フッターの文言', { exact: true }).press('Control+s')
       // Saving clears the dirty state, which disables the save button again.
       await expect(
         page.getByRole('button', { name: 'テーマ設定を保存', exact: true }),

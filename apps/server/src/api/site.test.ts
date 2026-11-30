@@ -28,7 +28,7 @@ describe('section catalog API', () => {
     }
     expect(body.theme).toBe('default')
     const hero = body.items.find((item) => item.type === 'hero')
-    expect(hero?.label).toBe('Hero')
+    expect(hero?.label).toBe('メインビジュアル')
     expect(hero?.fields.map((field) => field.name)).toContain('heading')
     expect(body.items.map((item) => item.type)).toContain('post_list')
   })

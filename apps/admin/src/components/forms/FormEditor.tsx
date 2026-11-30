@@ -175,8 +175,8 @@ export function FormEditor({
                 Turnstile を有効にする
                 {!turnstileAvailable && (
                   <span className="mt-1 block text-xs font-normal leading-5 text-neutral-500">
-                    設定 → フォーム でサイトキーを登録し、Worker に TURNSTILE_SECRET_KEY
-                    を設定すると有効化できます
+                    「設定」→「フォーム」でサイトキーを登録し、サーバーに秘密鍵
+                    (TURNSTILE_SECRET_KEY) を設定すると使えます
                   </span>
                 )}
               </span>

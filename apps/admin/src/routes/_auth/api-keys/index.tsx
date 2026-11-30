@@ -16,6 +16,11 @@ export const Route = createFileRoute('/_auth/api-keys/')({
   component: ApiKeysPage,
 })
 
+/** What a key may do, in words (the API stores `read` / `write`). */
+const SCOPE_LABELS: Record<ApiKeyScope, string> = {
+  read: '読み取りのみ',
+  write: '読み取りと書き込み',
+}
 function formatDate(value: string | null) {
   return value
     ? new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -111,8 +116,8 @@ function ApiKeysPage() {
             value={scope}
             onChange={(event) => setScope(event.target.value as ApiKeyScope)}
           >
-            <option value="read">read</option>
-            <option value="write">write</option>
+            <option value="read">{SCOPE_LABELS.read}</option>
+            <option value="write">{SCOPE_LABELS.write}</option>
           </select>
         </Field>
         <div className="flex items-end">
@@ -136,7 +141,7 @@ function ApiKeysPage() {
             {keys.data?.items.map((key) => (
               <tr key={key.id}>
                 <td className="px-4 py-3 font-medium">{key.name}</td>
-                <td className="px-4 py-3">{key.scope}</td>
+                <td className="px-4 py-3">{SCOPE_LABELS[key.scope]}</td>
                 <td className="px-4 py-3 text-neutral-600">{formatDate(key.createdAt)}</td>
                 <td className="px-4 py-3 text-neutral-600">{formatDate(key.lastUsedAt)}</td>
                 <td className="px-4 py-3">

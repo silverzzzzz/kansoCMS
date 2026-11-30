@@ -19,49 +19,49 @@ export interface SectionMeta {
 
 export const standardSectionsMeta = {
   hero: {
-    label: 'Hero',
-    description: 'Large heading with optional image, text and button',
+    label: 'メインビジュアル',
+    description: '大きな見出しと、画像・文章・ボタン (どれも省略可)',
     fields: sectionFieldListSchema.parse([
-      { type: 'text', name: 'heading', label: 'Heading', maxLength: 200 },
-      { type: 'textarea', name: 'text', label: 'Text', maxLength: 2000 },
-      { type: 'image', name: 'image', label: 'Image' },
-      { type: 'text', name: 'button_label', label: 'Button label', maxLength: 60 },
-      { type: 'url', name: 'button_url', label: 'Button link' },
+      { type: 'text', name: 'heading', label: '見出し', maxLength: 200 },
+      { type: 'textarea', name: 'text', label: '文章', maxLength: 2000 },
+      { type: 'image', name: 'image', label: '画像' },
+      { type: 'text', name: 'button_label', label: 'ボタンの文字', maxLength: 60 },
+      { type: 'url', name: 'button_url', label: 'ボタンのリンク先' },
     ]),
   },
   richtext: {
-    label: 'Text',
-    description: 'Heading and plain text paragraphs',
+    label: '文章',
+    description: '見出しと文章の段落',
     fields: sectionFieldListSchema.parse([
-      { type: 'text', name: 'heading', label: 'Heading', maxLength: 200 },
-      { type: 'textarea', name: 'body', label: 'Body', maxLength: 10000 },
+      { type: 'text', name: 'heading', label: '見出し', maxLength: 200 },
+      { type: 'textarea', name: 'body', label: '本文', maxLength: 10000 },
     ]),
   },
   post_list: {
-    label: 'Latest posts',
-    description: 'Most recent published posts of a post type',
+    label: '最新の投稿',
+    description: '投稿タイプごとの新しい投稿の一覧',
     fields: sectionFieldListSchema.parse([
-      { type: 'text', name: 'heading', label: 'Heading', maxLength: 200 },
-      { type: 'posts', name: 'source', label: 'Posts' },
+      { type: 'text', name: 'heading', label: '見出し', maxLength: 200 },
+      { type: 'posts', name: 'source', label: '投稿' },
     ]),
   },
   image_with_text: {
-    label: 'Image with text',
-    description: 'Image beside a heading and text',
+    label: '画像と文章',
+    description: '画像の横に見出しと文章',
     fields: sectionFieldListSchema.parse([
-      { type: 'image', name: 'image', label: 'Image' },
-      { type: 'text', name: 'heading', label: 'Heading', maxLength: 200 },
-      { type: 'textarea', name: 'body', label: 'Body', maxLength: 4000 },
-      { type: 'checkbox', name: 'reverse', label: 'Image on the right' },
+      { type: 'image', name: 'image', label: '画像' },
+      { type: 'text', name: 'heading', label: '見出し', maxLength: 200 },
+      { type: 'textarea', name: 'body', label: '本文', maxLength: 4000 },
+      { type: 'checkbox', name: 'reverse', label: '画像を右に置く' },
     ]),
   },
   cta: {
-    label: 'Call to action',
-    description: 'Heading with a button',
+    label: '行動を促すボタン',
+    description: '見出しとボタン (お問い合わせへの誘導など)',
     fields: sectionFieldListSchema.parse([
-      { type: 'text', name: 'heading', label: 'Heading', maxLength: 200 },
-      { type: 'text', name: 'button_label', label: 'Button label', maxLength: 60 },
-      { type: 'url', name: 'button_url', label: 'Button link' },
+      { type: 'text', name: 'heading', label: '見出し', maxLength: 200 },
+      { type: 'text', name: 'button_label', label: 'ボタンの文字', maxLength: 60 },
+      { type: 'url', name: 'button_url', label: 'ボタンのリンク先' },
     ]),
   },
 } satisfies Record<string, SectionMeta>
@@ -90,15 +90,15 @@ export const standardThemeSettingsFields: SectionField[] = sectionFieldListSchem
   {
     type: 'color',
     name: 'accent',
-    label: 'Accent color',
-    help: 'Links and highlights. Leave empty for the theme default.',
+    label: 'アクセントカラー',
+    help: 'リンクや強調に使う色。空のままならテーマの既定の色です。',
   },
-  { type: 'text', name: 'footer_text', label: 'Footer text', maxLength: 200 },
-  { type: 'url', name: 'sns_url_1', label: 'Social link 1' },
-  { type: 'url', name: 'sns_url_2', label: 'Social link 2' },
-  { type: 'url', name: 'sns_url_3', label: 'Social link 3' },
-  { type: 'url', name: 'sns_url_4', label: 'Social link 4' },
-  { type: 'url', name: 'sns_url_5', label: 'Social link 5' },
+  { type: 'text', name: 'footer_text', label: 'フッターの文言', maxLength: 200 },
+  { type: 'url', name: 'sns_url_1', label: 'SNS のリンク 1' },
+  { type: 'url', name: 'sns_url_2', label: 'SNS のリンク 2' },
+  { type: 'url', name: 'sns_url_3', label: 'SNS のリンク 3' },
+  { type: 'url', name: 'sns_url_4', label: 'SNS のリンク 4' },
+  { type: 'url', name: 'sns_url_5', label: 'SNS のリンク 5' },
 ])
 
 export const themeSettingsFieldsByTheme: Record<ThemeName, SectionField[]> = {
@@ -122,7 +122,7 @@ const standardPageTemplates: PageTemplate[] = [
   {
     id: 'landing',
     name: 'ランディング',
-    description: 'ヒーロー + 本文 + CTA',
+    description: 'メインビジュアル + 文章 + 行動を促すボタン',
     sections: [
       {
         type: 'hero',
@@ -146,7 +146,7 @@ const standardPageTemplates: PageTemplate[] = [
   {
     id: 'services',
     name: 'サービス・料金一覧',
-    description: 'ヒーロー + 画像付き項目 x2 + CTA',
+    description: 'メインビジュアル + 画像と文章 ×2 + 行動を促すボタン',
     sections: [
       {
         type: 'hero',
@@ -173,7 +173,7 @@ const standardPageTemplates: PageTemplate[] = [
   {
     id: 'about',
     name: '会社概要・ページについて',
-    description: '本文 + 画像付き本文',
+    description: '文章 + 画像と文章',
     sections: [
       {
         type: 'richtext',
@@ -188,7 +188,7 @@ const standardPageTemplates: PageTemplate[] = [
   {
     id: 'guide',
     name: 'お問い合わせ誘導',
-    description: '本文 + CTA',
+    description: '文章 + 行動を促すボタン',
     sections: [
       {
         type: 'richtext',

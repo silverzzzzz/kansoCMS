@@ -79,7 +79,7 @@ function SubmissionsPage() {
     <div>
       <PageHeading
         title={`${item.name}の送信`}
-        description={`slug: ${item.slug}`}
+        description={`スラッグ: ${item.slug}`}
         actions={
           <>
             <label className="flex items-center gap-2 border border-neutral-300 bg-white px-3 py-2.5 text-sm font-medium text-neutral-800">

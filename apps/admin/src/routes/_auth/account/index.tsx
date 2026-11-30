@@ -278,8 +278,7 @@ function AuthorProfileForm() {
         著者プロフィール
       </h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-neutral-600">
-        著者アーカイブページ（/{'{type}'}/author/{'{slug}'}
-        ）に表示される情報です。投稿の著者名からリンクされます。
+        投稿の著者名から開く、著者ごとの投稿一覧に表示される情報です。
       </p>
       <form
         ref={save.formRef}
