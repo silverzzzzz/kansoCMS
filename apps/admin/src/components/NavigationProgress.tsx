@@ -33,3 +33,23 @@ export function NavigationProgress({ busy }: { busy: boolean }) {
     </>
   )
 }
+
+/**
+ * Keep the browser tab named after the screen: the first heading in `main`
+ * ("長い記事のサンプル | kansoCMS"). Headings change after loads and saves,
+ * so the title follows them.
+ */
+export function useScreenTitle(main: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const element = main.current
+    if (!element) return
+    const update = () => {
+      const heading = element.querySelector('h1')?.textContent?.trim()
+      document.title = heading ? `${heading} | kansoCMS` : 'kansoCMS 管理画面'
+    }
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(element, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [main])
+}

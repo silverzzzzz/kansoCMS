@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { api } from '../../api/client.ts'
 import { errorMessage } from '../../api/errors.ts'
@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import type { EditorSave } from '../editing/useEditorSave.ts'
 import { MoreActions } from '../MoreActions.tsx'
 import { PageHeading } from '../PageHeading.tsx'
+import { StatusBadge } from '../StatusBadge.tsx'
 import { Alert, Button } from '../ui.tsx'
 import { RevisionList } from './RevisionList.tsx'
 import { ShareLinks } from './ShareLinks.tsx'
@@ -18,6 +19,7 @@ export function ContentRecordFrame({
   kind,
   item,
   heading,
+  listLabel,
   publicPath,
   typeSlug,
   save,
@@ -25,8 +27,10 @@ export function ContentRecordFrame({
   children,
 }: {
   kind: 'page' | 'post'
-  item?: { id: number; status: string; title?: string }
+  item?: { id: number; status: string; title?: string; publishedAt?: string | null }
   heading: string
+  /** The list this record belongs to, for the link above the heading. */
+  listLabel: string
   publicPath?: string
   typeSlug?: string
   save: EditorSave
@@ -111,7 +115,23 @@ export function ContentRecordFrame({
   return (
     <>
       <PageHeading
-        title={heading}
+        title={item ? item.title?.trim() || '(タイトルなし)' : heading}
+        eyebrow={
+          kind === 'page' ? (
+            <Link to="/pages" className="underline-offset-2 hover:underline">
+              ← {listLabel}
+            </Link>
+          ) : (
+            <Link
+              to="/posts"
+              search={{ type: typeSlug }}
+              className="underline-offset-2 hover:underline"
+            >
+              ← {listLabel}
+            </Link>
+          )
+        }
+        badge={item && <StatusBadge status={item.status} publishedAt={item.publishedAt} />}
         actions={
           item && (
             <>

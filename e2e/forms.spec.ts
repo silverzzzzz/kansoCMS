@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test } from './editor-fixtures.ts'
+import { saveButton, test } from './editor-fixtures.ts'
 import { uniqueSuffix } from './helpers.ts'
 
 type FormListResponse = { items: { id: number; slug: string }[] }
@@ -75,7 +75,7 @@ test.describe('admin form publishing and submission', () => {
       await dialog.getByRole('button').filter({ hasText: formSlug }).click()
       await expect(page.locator('.editor-form-block')).toHaveText(`フォーム: ${formSlug}`)
 
-      await page.getByRole('button', { name: '保存', exact: true }).click()
+      await saveButton(page).click()
       await expect(page).toHaveURL(/\/_admin\/pages\/\d+\/?$/)
       await expect(page.getByLabel('タイトル', { exact: true })).toHaveValue(pageTitle)
     })

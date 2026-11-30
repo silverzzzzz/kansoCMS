@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Locator, type Page } from '@playwright/test'
 import type { RichTextDoc } from '../packages/shared/src/richtext.ts'
-import { test } from './editor-fixtures.ts'
+import { saveButton, test } from './editor-fixtures.ts'
 import { uniqueSuffix } from './helpers.ts'
 
 async function editPage(page: Page, request: APIRequestContext, bodyJson: RichTextDoc) {
@@ -144,7 +144,7 @@ test('選択中のリンク編集とスラッシュ挿入は本文と選択を�
     (response) =>
       response.url().endsWith(`/api/v1/pages/${id}`) && response.request().method() === 'PATCH',
   )
-  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await saveButton(page).click()
   expect((await save).ok()).toBe(true)
   await page.reload()
   await expect(body.locator('h2')).toHaveText('新しい見出し')
@@ -200,7 +200,7 @@ test('既存リンクの属性を引き継ぎ、新しいリンクの開き方�
   await url.fill('/about')
   await url.press('Enter')
   await page.getByLabel('状態', { exact: true }).selectOption('published')
-  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await saveButton(page).click()
   await expect(page.getByText('保存しました', { exact: true })).toBeVisible()
   const { item } = await (await api.get(`/api/v1/pages/${id}`)).json()
   await page.goto(`/${item.path}`)
@@ -309,7 +309,7 @@ test('貼り付けとドロップで画像を挿入し、代替テキストを�
     (response) =>
       response.url().endsWith(`/api/v1/pages/${id}`) && response.request().method() === 'PATCH',
   )
-  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await saveButton(page).click()
   expect((await save).ok()).toBe(true)
   const { item } = await (await request.get(`/api/v1/pages/${id}`)).json()
   const images = (item.bodyJson as RichTextDoc).content.filter((node) => node.type === 'image')

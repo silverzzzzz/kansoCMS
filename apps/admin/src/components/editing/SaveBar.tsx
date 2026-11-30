@@ -33,11 +33,14 @@ export function SaveBar({
   label = '保存',
   disabled = false,
   error,
+  idle = '',
 }: {
   save: SaveBarState
   label?: string
   disabled?: boolean
   error?: ReactNode
+  /** Shown when nothing is pending or unsaved, such as when it was last saved. */
+  idle?: string
 }) {
   const bar = useRef<HTMLDivElement>(null)
   const alert = useRef<HTMLDivElement>(null)
@@ -85,6 +88,7 @@ export function SaveBar({
   if (save.pending) status = '保存中…'
   else if (save.dirty) status = '未保存の変更があります'
   else if (save.saved) status = '保存しました'
+  else status = idle
 
   return (
     <div

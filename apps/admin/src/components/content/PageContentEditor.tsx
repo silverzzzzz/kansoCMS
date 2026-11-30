@@ -73,6 +73,7 @@ export function PageContentEditor({
       kind="page"
       item={item}
       heading={item ? '固定ページを編集' : '固定ページを作成'}
+      listLabel="固定ページの一覧"
       publicPath={item && `/${item.path}`}
       save={save}
       reload={reload}
@@ -91,6 +92,7 @@ export function PageContentEditor({
       <ContentForm
         kind="page"
         creating={!item}
+        saved={item ? { status: item.status, updatedAt: item.updatedAt } : undefined}
         value={value.content}
         onChange={(patch) => setValue((old) => ({ ...old, content: { ...old.content, ...patch } }))}
         editorKey={editorKey}

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../api/client.ts'
 import { ApiError, errorMessage } from '../api/errors.ts'
 import { meQueryOptions, setupStatusQueryOptions } from '../api/queries.ts'
@@ -10,7 +10,11 @@ import { AdminNavigation, NavigationIcon } from '../components/AdminNavigation.t
 import { BrandLogo } from '../components/BrandLogo.tsx'
 import { confirmEditorLeave } from '../components/editing/useEditorSave.ts'
 import { MobileNavigation } from '../components/MobileNavigation.tsx'
-import { NavigationProgress, useNavigationBusy } from '../components/NavigationProgress.tsx'
+import {
+  NavigationProgress,
+  useNavigationBusy,
+  useScreenTitle,
+} from '../components/NavigationProgress.tsx'
 import { AdminShell } from '../components/RouteStatus.tsx'
 import { SessionExpiredDialog } from '../components/SessionExpiredDialog.tsx'
 import { Toaster } from '../components/Toaster.tsx'
@@ -54,6 +58,8 @@ function AuthLayout() {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(readSidebarCollapsed)
   const busy = useNavigationBusy()
+  const main = useRef<HTMLElement>(null)
+  useScreenTitle(main)
   const toggleSidebar = () => {
     const next = !collapsed
     setCollapsed(next)
@@ -143,6 +149,7 @@ function AuthLayout() {
         )}
         <NavigationProgress busy={busy} />
         <main
+          ref={main}
           aria-busy={busy || undefined}
           className={`mx-auto min-w-0 max-w-6xl px-4 py-6 transition-opacity [overflow-wrap:anywhere] sm:px-8 sm:py-10 ${busy ? 'opacity-60' : ''}`}
         >

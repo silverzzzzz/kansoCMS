@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test } from './editor-fixtures.ts'
+import { saveButton, test } from './editor-fixtures.ts'
 import { uniqueSuffix } from './helpers.ts'
 
 for (const [device, width, height] of [
@@ -32,7 +32,7 @@ for (const [device, width, height] of [
     const editor = page.locator('.ProseMirror')
     await expect(editor.locator('p').first()).toBeInViewport()
     await editor.locator('p').last().scrollIntoViewIfNeeded()
-    await expect(page.getByRole('button', { name: '保存', exact: true })).toBeInViewport()
+    await expect(saveButton(page)).toBeInViewport()
     await expect(page.getByRole('toolbar').first()).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
@@ -121,12 +121,12 @@ test('保存中に書き足した内容と別の画面からの更新を保護�
   try {
     await title.fill('送信した初稿')
     await title.press('Control+s')
-    await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled()
+    await expect(saveButton(page)).toBeDisabled()
     await title.fill('通信中の追記')
   } finally {
     resume()
   }
-  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeEnabled()
+  await expect(saveButton(page)).toBeEnabled()
   await expect(title).toHaveValue('通信中の追記')
   await expect(page.getByText('未保存の変更があります', { exact: true })).toBeVisible()
   const saved = (await (await api.get(path)).json()).item

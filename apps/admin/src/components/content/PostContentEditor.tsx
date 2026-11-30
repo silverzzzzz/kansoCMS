@@ -81,6 +81,7 @@ export function PostContentEditor({
       kind="post"
       item={item}
       heading={item ? '投稿を編集' : `${type.name}を作成`}
+      listLabel={`${type.name}の一覧`}
       typeSlug={type.slug}
       publicPath={item && `/${type.slug}/${item.slug}`}
       save={save}
@@ -89,6 +90,7 @@ export function PostContentEditor({
       <ContentForm
         kind="post"
         creating={!item}
+        saved={item ? { status: item.status, updatedAt: item.updatedAt } : undefined}
         value={value.content}
         onChange={(patch) => setValue((old) => ({ ...old, content: { ...old.content, ...patch } }))}
         editorKey={editorKey}

@@ -1,5 +1,5 @@
 import type { ContentStatus } from '@kanso/shared'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { docToText, suggestAi } from '../../lib/ai.ts'
 import { type ContentFormValue, contentErrors, titleSlug } from '../../lib/content-values.ts'
 import { SaveBar } from '../editing/SaveBar.tsx'
@@ -7,11 +7,29 @@ import type { EditorSave } from '../editing/useEditorSave.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { SelectField, SlugField, TextareaField, TextField } from '../fields.tsx'
 import { MediaField } from '../media/MediaField.tsx'
+import { inputClass } from '../ui.tsx'
 import { AiSuggestButton } from './AiSuggestButton.tsx'
 import { SeoPanel } from './SeoPanel.tsx'
 import { isStaleError, StaleSaveNotice } from './StaleSaveNotice.tsx'
 
 export type { ContentFormValue } from '../../lib/content-values.ts'
+
+const savedTime = new Intl.DateTimeFormat('ja-JP', {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Say what saving will do: keep a draft, publish, schedule or update the public page. */
+function saveLabel(value: ContentFormValue, savedStatus: string | undefined): string {
+  if (value.status !== 'published') {
+    return savedStatus === 'published' ? '下書きに戻して保存' : '下書きを保存'
+  }
+  const at = value.publishedAt ? new Date(value.publishedAt).getTime() : Number.NaN
+  if (at > Date.now()) return '公開を予約'
+  return savedStatus === 'published' ? '更新する' : '公開する'
+}
 
 export function ContentForm({
   kind,
@@ -25,6 +43,7 @@ export function ContentForm({
   onReload,
   children,
   creating,
+  saved,
 }: {
   kind: 'page' | 'post'
   value: ContentFormValue
@@ -36,12 +55,22 @@ export function ContentForm({
   publicPath: string
   onReload?: () => Promise<void>
   creating: boolean
+  /** The stored state and last save, for the save button's wording. */
+  saved?: { status: string; updatedAt: string }
   children: ReactNode
 }) {
   const [fallbackSlug] = useState(() => `${kind}-${crypto.randomUUID().slice(0, 8)}`)
   const [reloadError, setReloadError] = useState(false)
   const [reloading, setReloading] = useState(false)
-  const titleInput = useRef<HTMLInputElement>(null)
+  const titleInput = useRef<HTMLTextAreaElement>(null)
+  // Grow with the text, so a long title is never cut off.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measure again whenever the title text changes.
+  useLayoutEffect(() => {
+    const input = titleInput.current
+    if (!input) return
+    input.style.height = 'auto'
+    input.style.height = `${input.scrollHeight + 2}px`
+  }, [value.title])
   const bodyField = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (creating) titleInput.current?.focus({ preventScroll: true })
@@ -86,16 +115,27 @@ export function ContentForm({
         void save.submit()
       }}
     >
-      <SaveBar save={save} error={summary} />
+      <SaveBar
+        save={save}
+        error={summary}
+        label={saveLabel(value, saved?.status)}
+        idle={
+          saved
+            ? `保存済み (${savedTime.format(new Date(saved.updatedAt))})`
+            : 'まだ保存していません'
+        }
+      />
       <div
         className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,32%)] lg:grid-cols-[minmax(0,1fr)_16rem]"
         inert={creating && save.pending}
       >
         <div className="min-w-0 space-y-5">
-          <TextField
+          <TextareaField
             ref={titleInput}
             label="タイトル"
             name="title"
+            rows={1}
+            className={`${inputClass} resize-none overflow-hidden text-lg font-semibold leading-snug sm:text-lg`}
             error={errors.title}
             value={value.title}
             required
