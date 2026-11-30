@@ -8,4 +8,8 @@ declare module 'node:child_process' {
   ): string
 }
 
+declare module 'node:fs' {
+  export function existsSync(path: string): boolean
+}
+
 declare const process: { execPath: string; env: Record<string, string | undefined> }

@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
-import { apiLogin, ensureAdmin, shareSession } from './helpers.ts'
+import { adminRequest, shareSession } from './helpers.ts'
 
 declare global {
   interface Window {
@@ -18,14 +18,7 @@ test.describe('admin content security policy', () => {
   let apiRequest: APIRequestContext
 
   test.beforeAll(async ({ playwright }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL
-    if (typeof baseURL !== 'string') throw new Error('Playwright baseURL is not configured')
-    apiRequest = await playwright.request.newContext({
-      baseURL,
-      extraHTTPHeaders: { origin: baseURL },
-    })
-    await ensureAdmin(apiRequest)
-    await apiLogin(apiRequest)
+    apiRequest = await adminRequest(playwright.request, testInfo.project)
   })
 
   test.afterAll(async () => {

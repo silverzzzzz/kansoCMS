@@ -56,10 +56,11 @@ test('長文の末尾でもツールバーを使え、カーソル位置の書�
     ).toBe(true)
     await body.press('Control+Home')
     await expect(bold).toHaveAttribute('aria-pressed', 'false')
-    await body.locator('p').last().click()
-    await body.press('End')
+    await body.press('Control+End')
+    await expect(bold).toHaveAttribute('aria-pressed', 'true')
     await body.press('Enter')
     await page.keyboard.insertText('／ｈ２')
+    await expect(body.locator('p').last()).toHaveText('／ｈ２')
     const menu = page.getByRole('listbox', { name: '本文への挿入' })
     await expect(menu.getByRole('option', { name: '見出し 2' })).toBeVisible()
     await expectCaretPanel(menu, body.locator('p').last(), width)
@@ -81,14 +82,22 @@ async function expectCaretPanel(panel: Locator, line: Locator, width: number) {
   await expect
     .poll(async () => {
       const [box, text] = await Promise.all([panel.boundingBox(), line.boundingBox()])
-      if (!box || !text) return false
+      if (!box || !text) return { measured: false }
       const gap = Math.min(
         Math.abs(box.y - text.y - text.height),
         Math.abs(text.y - box.y - box.height),
       )
-      return gap < 20 && box.x >= 0 && box.x + box.width <= width
+      return {
+        measured: true,
+        nextToLine: gap < 20,
+        onScreen: box.x >= 0 && box.x + box.width <= width,
+        // Shown when the check fails.
+        viewportWidth: width,
+        panel: [box.x, box.y, box.width, box.height].map(Math.round),
+        line: [text.x, text.y, text.width, text.height].map(Math.round),
+      }
     })
-    .toBe(true)
+    .toMatchObject({ measured: true, nextToLine: true, onScreen: true })
 }
 
 test('選択中のリンク編集とスラッシュ挿入は本文と選択を保つ', async ({ page, api: request }) => {
@@ -264,6 +273,10 @@ test('貼り付けとドロップで画像を挿入し、代替テキストを�
   await body.locator('p').nth(1).click()
   await body.press('Home')
   await body.press('Shift+End')
+  await expect
+    .poll(() => body.evaluate(() => document.getSelection()?.toString()))
+    .toBe('置き換える文字')
+  await expect(page.getByRole('group', { name: '選択した文字の書式' })).toBeVisible()
   // Hold the real request while the author continues in a different paragraph.
   // The completed paste should still replace the original selection.
   let releaseUpload = () => {}

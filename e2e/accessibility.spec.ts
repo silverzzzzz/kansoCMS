@@ -1,13 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import {
-  apiLogin,
-  cleanupE2E,
-  E2E_PREFIX,
-  ensureAdmin,
-  shareSession,
-  uniqueSuffix,
-} from './helpers.ts'
+import { adminRequest, cleanupE2E, E2E_PREFIX, shareSession, uniqueSuffix } from './helpers.ts'
 
 type Created = { item: { id: number; slug: string } }
 
@@ -50,14 +43,7 @@ test.describe('accessibility', () => {
   let pageId = 0
 
   test.beforeAll(async ({ playwright }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL
-    if (typeof baseURL !== 'string') throw new Error('Playwright baseURL is not configured')
-    apiRequest = await playwright.request.newContext({
-      baseURL,
-      extraHTTPHeaders: { origin: baseURL },
-    })
-    await ensureAdmin(apiRequest)
-    await apiLogin(apiRequest)
+    apiRequest = await adminRequest(playwright.request, testInfo.project)
     await cleanupE2E(apiRequest)
 
     const suffix = uniqueSuffix()

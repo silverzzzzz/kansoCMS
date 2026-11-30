@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import {
+  type APIRequest,
   type APIRequestContext,
   type APIResponse,
   type BrowserContext,
   expect,
+  type FullProject,
   type Page,
 } from '@playwright/test'
 import { SoftAuthenticator } from '../packages/core/src/auth/soft-authenticator.ts'
@@ -137,6 +140,42 @@ export async function apiLogin(request: APIRequestContext): Promise<void> {
     return
   }
   expect(response.status(), await response.text()).toBe(200)
+}
+
+/**
+ * Reuse one login across the suite's serial workers to stay within the auth
+ * rate limit. Tests that sign out must request an independent session.
+ */
+export async function adminRequest(
+  request: APIRequest,
+  project: FullProject,
+  { reuseSession = true } = {},
+): Promise<APIRequestContext> {
+  const baseURL = project.use.baseURL
+  if (!baseURL) throw new Error('Playwright baseURL is not configured')
+  const sessionFile = `${project.outputDir}/.auth/admin.json`
+  const storageState = reuseSession && existsSync(sessionFile) ? sessionFile : undefined
+  const context = await request.newContext({
+    baseURL,
+    extraHTTPHeaders: { origin: baseURL },
+    storageState,
+  })
+  try {
+    if (storageState) {
+      const me = await context.get('/api/v1/auth/me')
+      if (me.status() !== 401) {
+        await expectOk(me)
+        return context
+      }
+    }
+    await ensureAdmin(context)
+    await apiLogin(context)
+    if (reuseSession) await context.storageState({ path: sessionFile })
+    return context
+  } catch (error) {
+    await context.dispose()
+    throw error
+  }
 }
 
 /** Signs a browser context in with the API context's session cookie. */

@@ -1,10 +1,9 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
 import {
   addVirtualAuthenticator,
-  apiLogin,
+  adminRequest,
   E2E_EMAIL,
   E2E_PREFIX,
-  ensureAdmin,
   issuePasskeyLink,
   shareSession,
   uniqueSuffix,
@@ -30,70 +29,67 @@ async function removePasskey(page: Page, name: string): Promise<void> {
 }
 
 test.describe('passkeys', () => {
-  let apiRequest: APIRequestContext
-  let apiAuthenticated = false
+  let apiRequest: APIRequestContext | undefined
 
-  async function removeTestPasskeys() {
-    const response = await apiRequest.get('/api/v1/auth/passkeys')
+  async function removeTestPasskeys(request: APIRequestContext) {
+    const response = await request.get('/api/v1/auth/passkeys')
     expect(response.status(), await response.text()).toBe(200)
     const { items } = (await response.json()) as PasskeyList
     for (const item of items.filter((passkey) => passkey.name.startsWith(E2E_PREFIX))) {
-      await apiRequest.delete(`/api/v1/auth/passkeys/${item.id}`)
+      await request.delete(`/api/v1/auth/passkeys/${item.id}`)
     }
   }
 
   test.beforeAll(async ({ playwright }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL
-    if (typeof baseURL !== 'string') throw new Error('Playwright baseURL is not configured')
-    apiRequest = await playwright.request.newContext({
-      baseURL,
-      extraHTTPHeaders: { origin: baseURL },
-    })
-    await ensureAdmin(apiRequest)
-    await apiLogin(apiRequest)
-    apiAuthenticated = true
+    apiRequest = await adminRequest(playwright.request, testInfo.project)
   })
 
   test.afterAll(async () => {
     try {
-      // The first test signs the shared session out in the browser, so sign in again.
-      if (apiAuthenticated) {
-        await apiLogin(apiRequest)
-        await removeTestPasskeys()
-      }
+      if (apiRequest) await removeTestPasskeys(apiRequest)
     } finally {
       await apiRequest?.dispose()
     }
   })
 
-  test('adds a passkey, signs in with it and removes it', async ({ page }) => {
+  test('adds a passkey, signs in with it and removes it', async ({
+    page,
+    playwright,
+  }, testInfo) => {
     const name = `${E2E_PREFIX}passkey-${uniqueSuffix()}`
     await addVirtualAuthenticator(page)
-
-    await test.step('add a passkey on the account screen', async () => {
-      await shareSession(page.context(), apiRequest)
-      await page.goto('/_admin/account')
-      await expect(page.getByRole('heading', { name: 'アカウント' })).toBeVisible()
-      await expect(page.getByText(E2E_EMAIL)).toBeVisible()
-      await page.getByRole('button', { name: 'パスキーを追加' }).click()
-      await expect(page.getByText(/^パスキー「.+」を追加しました。$/)).toBeVisible()
-      await renameNewestPasskey(page, name)
+    // The test signs out, so it starts from a session of its own, not the shared one.
+    const session = await adminRequest(playwright.request, testInfo.project, {
+      reuseSession: false,
     })
+    try {
+      await test.step('add a passkey on the account screen', async () => {
+        await shareSession(page.context(), session)
+        await page.goto('/_admin/account')
+        await expect(page.getByRole('heading', { name: 'アカウント' })).toBeVisible()
+        await expect(page.getByText(E2E_EMAIL)).toBeVisible()
+        await page.getByRole('button', { name: 'パスキーを追加' }).click()
+        await expect(page.getByText(/^パスキー「.+」を追加しました。$/)).toBeVisible()
+        await renameNewestPasskey(page, name)
+      })
 
-    await test.step('sign out and sign in with the new passkey', async () => {
-      await page.getByRole('button', { name: 'ログアウト' }).click()
-      await expect(page).toHaveURL(/\/_admin\/login/)
-      await page.getByRole('button', { name: 'パスキーでログイン' }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'ダッシュボード' })).toBeAttached()
-    })
+      await test.step('sign out and sign in with the new passkey', async () => {
+        await page.getByRole('button', { name: 'ログアウト' }).click()
+        await expect(page).toHaveURL(/\/_admin\/login/)
+        await page.getByRole('button', { name: 'パスキーでログイン' }).click()
+        await expect(page.getByRole('heading', { level: 1, name: 'ダッシュボード' })).toBeAttached()
+      })
 
-    await test.step('the passkey shows when it was used, and can be removed', async () => {
-      await page.goto('/_admin/account')
-      const row = page.locator('tbody tr').filter({ hasText: name })
-      await expect(row).toBeVisible()
-      await expect(row.getByRole('cell', { name: '未使用' })).toHaveCount(0)
-      await removePasskey(page, name)
-    })
+      await test.step('the passkey shows when it was used, and can be removed', async () => {
+        await page.goto('/_admin/account')
+        const row = page.locator('tbody tr').filter({ hasText: name })
+        await expect(row).toBeVisible()
+        await expect(row.getByRole('cell', { name: '未使用' })).toHaveCount(0)
+        await removePasskey(page, name)
+      })
+    } finally {
+      await session.dispose()
+    }
   })
 
   test('registers a passkey from a one-time link', async ({ browser }, testInfo) => {

@@ -1,11 +1,10 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 import {
   addVirtualAuthenticator,
-  apiLogin,
+  adminRequest,
   cleanupE2E,
   E2E_MENU_NAME_PREFIX,
   E2E_PREFIX,
-  ensureAdmin,
   shareSession,
   uniqueSuffix,
 } from './helpers.ts'
@@ -40,12 +39,7 @@ test.describe('editorial operations', () => {
     const configured = testInfo.project.use.baseURL
     if (typeof configured !== 'string') throw new Error('Playwright baseURL is not configured')
     baseURL = configured
-    apiRequest = await playwright.request.newContext({
-      baseURL,
-      extraHTTPHeaders: { origin: baseURL },
-    })
-    await ensureAdmin(apiRequest)
-    await apiLogin(apiRequest)
+    apiRequest = await adminRequest(playwright.request, testInfo.project)
     apiAuthenticated = true
     await cleanupE2E(apiRequest)
   })

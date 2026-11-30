@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
-import { apiLogin, cleanupE2E, ensureAdmin, shareSession, uniqueSuffix } from './helpers.ts'
+import { adminRequest, cleanupE2E, shareSession, uniqueSuffix } from './helpers.ts'
 
 type PageResponse = { item: { id: number } }
 type ThemeSettingsResponse = { theme: Record<string, Record<string, unknown>> }
@@ -11,14 +11,7 @@ test.describe('customize editor', () => {
   let originalThemeSettings: ThemeSettingsResponse['theme'] | null = null
 
   test.beforeAll(async ({ playwright }, testInfo) => {
-    const baseURL = testInfo.project.use.baseURL
-    if (typeof baseURL !== 'string') throw new Error('Playwright baseURL is not configured')
-    apiRequest = await playwright.request.newContext({
-      baseURL,
-      extraHTTPHeaders: { origin: baseURL },
-    })
-    await ensureAdmin(apiRequest)
-    await apiLogin(apiRequest)
+    apiRequest = await adminRequest(playwright.request, testInfo.project)
     apiAuthenticated = true
     await cleanupE2E(apiRequest)
     const themeResponse = await apiRequest.get('/api/v1/settings/theme')
