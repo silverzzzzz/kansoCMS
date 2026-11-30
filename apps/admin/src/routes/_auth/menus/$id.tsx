@@ -6,12 +6,17 @@ import { unwrap } from '../../../api/request.ts'
 import { useCreatedNotice } from '../../../components/editing/created-notice.ts'
 import { MenuForm } from '../../../components/MenuForm.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
+import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
+import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/menus/$id')({
   remountDeps: ({ params }) => params.id,
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(menuQuery(Number(params.id))),
+  loader: ({ context, params }) => {
+    const id = recordId(params.id, 'menu')
+    return loadRecord('menu', () => context.queryClient.ensureQueryData(menuQuery(id)))
+  },
   component: EditMenuPage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function EditMenuPage() {

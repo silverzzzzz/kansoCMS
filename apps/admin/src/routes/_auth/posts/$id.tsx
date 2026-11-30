@@ -9,12 +9,14 @@ import {
   tagsQuery,
 } from '../../../api/queries.ts'
 import { PostContentEditor } from '../../../components/content/PostContentEditor.tsx'
+import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
+import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/posts/$id')({
   remountDeps: ({ params }) => params.id,
   loader: async ({ context, params }) => {
-    const id = Number(params.id)
-    const post = await context.queryClient.ensureQueryData(postQuery(id))
+    const id = recordId(params.id, 'post')
+    const post = await loadRecord('post', () => context.queryClient.ensureQueryData(postQuery(id)))
     await Promise.all([
       context.queryClient.ensureQueryData(postRevisionsQuery(id)),
       context.queryClient.ensureQueryData(postTypesQuery),
@@ -23,6 +25,7 @@ export const Route = createFileRoute('/_auth/posts/$id')({
     ])
   },
   component: EditPost,
+  notFoundComponent: NotFoundPanel,
 })
 
 function EditPost() {

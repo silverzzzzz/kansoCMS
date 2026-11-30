@@ -16,6 +16,18 @@ const buttonVariants = {
   danger: 'border-red-700 bg-red-700 text-white hover:bg-red-800',
 } as const
 
+function buttonLook(variant: keyof typeof buttonVariants, size: 'small' | 'normal') {
+  return `border font-medium outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${size === 'small' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}`
+}
+
+/** Button look for elements that are not buttons, such as router links. */
+export function buttonClass(
+  variant: keyof typeof buttonVariants = 'primary',
+  size: 'small' | 'normal' = 'normal',
+) {
+  return `inline-flex items-center justify-center ${buttonLook(variant, size)}`
+}
+
 export function Button({
   variant = 'primary',
   size = 'normal',
@@ -25,12 +37,7 @@ export function Button({
   variant?: keyof typeof buttonVariants
   size?: 'small' | 'normal'
 }) {
-  return (
-    <button
-      className={`border font-medium outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${size === 'small' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'} ${className}`}
-      {...props}
-    />
-  )
+  return <button className={`${buttonLook(variant, size)} ${className}`} {...props} />
 }
 
 export function Field({

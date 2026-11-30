@@ -10,13 +10,18 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { useCreatedNotice } from '../../../components/editing/created-notice.ts'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { PostTypeForm } from '../../../components/PostTypeForm.tsx'
+import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../components/ui.tsx'
+import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/post-types/$id')({
   remountDeps: ({ params }) => params.id,
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(postTypeQuery(Number(params.id))),
+  loader: ({ context, params }) => {
+    const id = recordId(params.id, 'postType')
+    return loadRecord('postType', () => context.queryClient.ensureQueryData(postTypeQuery(id)))
+  },
   component: EditPostTypePage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function EditPostTypePage() {

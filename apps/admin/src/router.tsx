@@ -4,6 +4,7 @@ import { ADMIN_PATH } from '@kanso/shared/admin-path'
 import { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 import { ApiError } from './api/errors.ts'
+import { NotFoundPanel, RouteErrorPanel } from './components/RouteStatus.tsx'
 import { routeTree } from './routeTree.gen.ts'
 
 export const queryClient = new QueryClient({
@@ -22,6 +23,9 @@ export const router = createRouter({
   basepath: ADMIN_PATH,
   context: { queryClient },
   defaultPreload: 'intent',
+  // Every screen gets its own boundary, so a failure below the layout keeps the navigation.
+  defaultErrorComponent: RouteErrorPanel,
+  defaultNotFoundComponent: NotFoundPanel,
 })
 
 declare module '@tanstack/react-router' {

@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PasskeyLinkRouteImport } from './routes/passkey-link'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
+import { Route as AuthSplatRouteImport } from './routes/_auth/$'
 import { Route as AuthActivityRouteImport } from './routes/_auth/activity'
 import { Route as AuthAnalyticsRouteImport } from './routes/_auth/analytics'
 import { Route as AuthToolsRouteImport } from './routes/_auth/tools'
@@ -65,6 +66,11 @@ const SetupRoute = SetupRouteImport.update({
 const AuthIndexRoute = AuthIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSplatRoute = AuthSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthActivityRoute = AuthActivityRouteImport.update({
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/passkey-link': typeof PasskeyLinkRoute
   '/setup': typeof SetupRoute
+  '/$': typeof AuthSplatRoute
   '/activity': typeof AuthActivityRoute
   '/analytics': typeof AuthAnalyticsRoute
   '/tools': typeof AuthToolsRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/passkey-link': typeof PasskeyLinkRoute
   '/setup': typeof SetupRoute
+  '/$': typeof AuthSplatRoute
   '/activity': typeof AuthActivityRoute
   '/analytics': typeof AuthAnalyticsRoute
   '/tools': typeof AuthToolsRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/passkey-link': typeof PasskeyLinkRoute
   '/setup': typeof SetupRoute
+  '/_auth/$': typeof AuthSplatRoute
   '/_auth/activity': typeof AuthActivityRoute
   '/_auth/analytics': typeof AuthAnalyticsRoute
   '/_auth/tools': typeof AuthToolsRoute
@@ -321,6 +330,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/passkey-link'
     | '/setup'
+    | '/$'
     | '/activity'
     | '/analytics'
     | '/tools'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/passkey-link'
     | '/setup'
+    | '/$'
     | '/activity'
     | '/analytics'
     | '/tools'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/passkey-link'
     | '/setup'
+    | '/_auth/$'
     | '/_auth/activity'
     | '/_auth/analytics'
     | '/_auth/tools'
@@ -462,6 +474,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/$': {
+      id: '/_auth/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof AuthSplatRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/activity': {
@@ -664,6 +683,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteChildren {
+  AuthSplatRoute: typeof AuthSplatRoute
   AuthActivityRoute: typeof AuthActivityRoute
   AuthAnalyticsRoute: typeof AuthAnalyticsRoute
   AuthToolsRoute: typeof AuthToolsRoute
@@ -696,6 +716,7 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthSplatRoute: AuthSplatRoute,
   AuthActivityRoute: AuthActivityRoute,
   AuthAnalyticsRoute: AuthAnalyticsRoute,
   AuthToolsRoute: AuthToolsRoute,

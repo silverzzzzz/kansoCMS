@@ -7,8 +7,10 @@ import { formQuery, submissionQuery } from '../../../../../api/queries.ts'
 import { unwrap } from '../../../../../api/request.ts'
 import { ConfirmDialog } from '../../../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../../../components/PageHeading.tsx'
+import { NotFoundPanel } from '../../../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../../../components/ui.tsx'
 import { formatDateTime } from '../../../../../lib/datetime.ts'
+import { loadRecord, recordId } from '../../../../../lib/route-records.ts'
 
 function displayValue(value: string | boolean | undefined): string {
   if (typeof value === 'boolean') return value ? 'はい' : 'いいえ'
@@ -18,14 +20,15 @@ function displayValue(value: string | boolean | undefined): string {
 export const Route = createFileRoute('/_auth/forms/$id/submissions/$sid')({
   remountDeps: ({ params }) => `${params.id}:${params.sid}`,
   loader: async ({ context, params }) => {
-    const id = Number(params.id)
-    const submissionId = Number(params.sid)
-    await Promise.all([
-      context.queryClient.ensureQueryData(formQuery(id)),
+    const id = recordId(params.id, 'form')
+    const submissionId = recordId(params.sid, 'submission')
+    await loadRecord('form', () => context.queryClient.ensureQueryData(formQuery(id)))
+    await loadRecord('submission', () =>
       context.queryClient.ensureQueryData(submissionQuery(id, submissionId)),
-    ])
+    )
   },
   component: SubmissionPage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function SubmissionPage() {

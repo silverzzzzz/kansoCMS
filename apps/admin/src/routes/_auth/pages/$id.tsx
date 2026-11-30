@@ -3,16 +3,21 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { pageQuery, pageRevisionsQuery, pagesListQuery } from '../../../api/queries.ts'
 import { PageContentEditor } from '../../../components/content/PageContentEditor.tsx'
+import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
+import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/pages/$id')({
   remountDeps: ({ params }) => params.id,
-  loader: ({ context, params }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(pageQuery(Number(params.id))),
-      context.queryClient.ensureQueryData(pageRevisionsQuery(Number(params.id))),
+  loader: async ({ context, params }) => {
+    const id = recordId(params.id, 'page')
+    await loadRecord('page', () => context.queryClient.ensureQueryData(pageQuery(id)))
+    await Promise.all([
+      context.queryClient.ensureQueryData(pageRevisionsQuery(id)),
       context.queryClient.ensureQueryData(pagesListQuery({ perPage: '100' })),
-    ]),
+    ])
+  },
   component: EditPage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function EditPage() {

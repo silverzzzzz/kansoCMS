@@ -5,10 +5,12 @@ import { api } from '../api/client.ts'
 import { ApiError } from '../api/errors.ts'
 import { meQueryOptions, setupStatusQueryOptions } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
+import { AdminErrorPage } from '../components/AdminErrorPage.tsx'
 import { AdminNavigation, NavigationIcon } from '../components/AdminNavigation.tsx'
 import { BrandLogo } from '../components/BrandLogo.tsx'
 import { confirmEditorLeave } from '../components/editing/useEditorSave.ts'
 import { MobileNavigation } from '../components/MobileNavigation.tsx'
+import { AdminShell } from '../components/RouteStatus.tsx'
 import { toAdminHref } from '../routing.ts'
 
 const SIDEBAR_STORAGE_KEY = 'kanso:sidebar-collapsed'
@@ -39,6 +41,8 @@ export const Route = createFileRoute('/_auth')({
     }
   },
   component: AuthLayout,
+  // The layout itself could not load (for example, the session check failed): full-screen page.
+  errorComponent: AdminErrorPage,
 })
 
 function AuthLayout() {
@@ -132,7 +136,9 @@ function AuthLayout() {
           </p>
         )}
         <main className="mx-auto min-w-0 max-w-6xl px-4 py-6 [overflow-wrap:anywhere] sm:px-8 sm:py-10">
-          <Outlet />
+          <AdminShell.Provider value={true}>
+            <Outlet />
+          </AdminShell.Provider>
         </main>
       </div>
     </div>

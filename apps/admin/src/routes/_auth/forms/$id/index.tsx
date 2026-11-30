@@ -9,18 +9,21 @@ import { ConfirmDialog } from '../../../../components/ConfirmDialog.tsx'
 import { useCreatedNotice } from '../../../../components/editing/created-notice.ts'
 import { FormEditor } from '../../../../components/forms/FormEditor.tsx'
 import { PageHeading } from '../../../../components/PageHeading.tsx'
+import { NotFoundPanel } from '../../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../../components/ui.tsx'
+import { loadRecord, recordId } from '../../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/forms/$id/')({
   remountDeps: ({ params }) => params.id,
   loader: async ({ context, params }) => {
-    const id = Number(params.id)
+    const id = recordId(params.id, 'form')
     await Promise.all([
-      context.queryClient.ensureQueryData(formQuery(id)),
+      loadRecord('form', () => context.queryClient.ensureQueryData(formQuery(id))),
       context.queryClient.ensureQueryData(formsListQuery),
     ])
   },
   component: EditFormPage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function EditFormPage() {

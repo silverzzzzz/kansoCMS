@@ -10,8 +10,10 @@ import {
 import { unwrap } from '../../../../../api/request.ts'
 import { PageHeading } from '../../../../../components/PageHeading.tsx'
 import { Pagination } from '../../../../../components/Pagination.tsx'
+import { NotFoundPanel } from '../../../../../components/RouteStatus.tsx'
 import { Alert, Button, EmptyState } from '../../../../../components/ui.tsx'
 import { formatDateTime } from '../../../../../lib/datetime.ts'
+import { loadRecord, recordId } from '../../../../../lib/route-records.ts'
 
 type SubmissionSearch = { page?: number; unread?: boolean }
 
@@ -35,13 +37,12 @@ export const Route = createFileRoute('/_auth/forms/$id/submissions/')({
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
-    const id = Number(params.id)
-    await Promise.all([
-      context.queryClient.ensureQueryData(formQuery(id)),
-      context.queryClient.ensureQueryData(submissionsListQuery(id, queryParams(deps))),
-    ])
+    const id = recordId(params.id, 'form')
+    await loadRecord('form', () => context.queryClient.ensureQueryData(formQuery(id)))
+    await context.queryClient.ensureQueryData(submissionsListQuery(id, queryParams(deps)))
   },
   component: SubmissionsPage,
+  notFoundComponent: NotFoundPanel,
 })
 
 function SubmissionsPage() {
