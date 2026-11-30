@@ -9,10 +9,10 @@ import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
+import { StatusBadge } from '../../../components/StatusBadge.tsx'
 import { Alert, Button, EmptyState, inputClass } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
 import { flattenPageTree } from '../../../lib/page-tree.ts'
-import { isScheduled } from '../../../lib/schedule.ts'
 
 const initialParams = { perPage: '100' }
 
@@ -212,43 +212,39 @@ function PagesPage() {
         </div>
       ) : (
         <div className="overflow-x-auto border border-neutral-200 bg-white">
-          <table className="w-full min-w-3xl text-left text-sm">
+          <table className="w-full text-left text-sm sm:min-w-3xl">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
               <tr>
                 <th className="px-4 py-3 font-medium">タイトル</th>
-                <th className="px-4 py-3 font-medium">パス</th>
-                <th className="px-4 py-3 font-medium">状態</th>
-                <th className="px-4 py-3 font-medium">更新日時</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">パス</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">状態</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">更新日時</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200">
               {rows.map(({ page, depth }) => (
-                <tr key={page.id}>
+                <tr key={page.id} className="relative hover:bg-neutral-50">
                   <td className="px-4 py-3">
                     <Link
                       to="/pages/$id"
                       params={{ id: String(page.id) }}
-                      className="font-medium underline underline-offset-4"
+                      className="font-medium underline underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-neutral-950 focus-visible:after:ring-inset"
                       style={{ paddingLeft: `${depth * 1.25}rem` }}
                     >
-                      {page.title}
+                      {page.title || '(タイトルなし)'}
                     </Link>
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-600 sm:hidden">
+                      <StatusBadge status={page.status} publishedAt={page.publishedAt} />
+                      {formatDate(page.updatedAt)}
+                    </span>
                   </td>
-                  <td className="px-4 py-3 text-neutral-600">/{page.path}</td>
-                  <td className="px-4 py-3">
-                    {page.status === 'published' ? (
-                      isScheduled(page) ? (
-                        <span className="border border-neutral-950 px-1.5 py-0.5 text-xs font-medium">
-                          予約
-                        </span>
-                      ) : (
-                        '公開'
-                      )
-                    ) : (
-                      '下書き'
-                    )}
+                  <td className="hidden px-4 py-3 text-neutral-600 sm:table-cell">/{page.path}</td>
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    <StatusBadge status={page.status} publishedAt={page.publishedAt} />
                   </td>
-                  <td className="px-4 py-3 text-neutral-600">{formatDate(page.updatedAt)}</td>
+                  <td className="hidden px-4 py-3 text-neutral-600 sm:table-cell">
+                    {formatDate(page.updatedAt)}
+                  </td>
                 </tr>
               ))}
             </tbody>

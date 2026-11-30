@@ -236,7 +236,7 @@ test('editor navigation keeps administrator-only destinations hidden in both lay
   }
 })
 
-test('page controls fit small screens while the table scrolls within its container', async ({
+test('page controls and the list fit small screens without sideways scrolling', async ({
   page,
 }, testInfo) => {
   await page.route('**/api/v1/auth/me', (route) =>
@@ -264,17 +264,11 @@ test('page controls fit small screens while the table scrolls within its contain
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
     }
     if (width === 320) {
+      // Phones show the state and date under each title instead of extra columns.
       const table = page.getByRole('table').locator('..')
-      expect(await table.evaluate((element) => element.scrollWidth)).toBeGreaterThan(
-        await table.evaluate((element) => element.clientWidth),
+      expect(await table.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        (await table.evaluate((element) => element.clientWidth)) + 1,
       )
-      await table.evaluate((element) => {
-        element.scrollLeft = element.scrollWidth
-      })
-      expect(await table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
-      await table.evaluate((element) => {
-        element.scrollLeft = 0
-      })
       await page.screenshot({ path: testInfo.outputPath('mobile-page-list.png') })
     }
   }

@@ -10,9 +10,9 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Pagination } from '../../../components/Pagination.tsx'
+import { StatusBadge } from '../../../components/StatusBadge.tsx'
 import { Alert, Button, EmptyState, inputClass } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
-import { isScheduled } from '../../../lib/schedule.ts'
 
 type PostSearch = {
   type?: string
@@ -286,42 +286,38 @@ function PostsPage() {
         </div>
       ) : (
         <div className="overflow-x-auto border border-neutral-200 bg-white">
-          <table className="w-full min-w-3xl text-left text-sm">
+          <table className="w-full text-left text-sm sm:min-w-3xl">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
               <tr>
                 <th className="px-4 py-3 font-medium">タイトル</th>
-                <th className="px-4 py-3 font-medium">スラッグ</th>
-                <th className="px-4 py-3 font-medium">状態</th>
-                <th className="px-4 py-3 font-medium">公開日時</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">スラッグ</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">状態</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">公開日時</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200">
               {posts.data?.items.map((item) => (
-                <tr key={item.id}>
+                <tr key={item.id} className="relative hover:bg-neutral-50">
                   <td className="px-4 py-3">
                     <Link
                       to="/posts/$id"
                       params={{ id: String(item.id) }}
-                      className="font-medium underline underline-offset-4"
+                      className="font-medium underline underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-neutral-950 focus-visible:after:ring-inset"
                     >
-                      {item.title}
+                      {item.title || '(タイトルなし)'}
                     </Link>
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-600 sm:hidden">
+                      <StatusBadge status={item.status} publishedAt={item.publishedAt} />
+                      {formatDate(item.publishedAt)}
+                    </span>
                   </td>
-                  <td className="px-4 py-3 text-neutral-600">{item.slug}</td>
-                  <td className="px-4 py-3">
-                    {item.status === 'published' ? (
-                      isScheduled(item) ? (
-                        <span className="border border-neutral-950 px-1.5 py-0.5 text-xs font-medium">
-                          予約
-                        </span>
-                      ) : (
-                        '公開'
-                      )
-                    ) : (
-                      '下書き'
-                    )}
+                  <td className="hidden px-4 py-3 text-neutral-600 sm:table-cell">{item.slug}</td>
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    <StatusBadge status={item.status} publishedAt={item.publishedAt} />
                   </td>
-                  <td className="px-4 py-3 text-neutral-600">{formatDate(item.publishedAt)}</td>
+                  <td className="hidden px-4 py-3 text-neutral-600 sm:table-cell">
+                    {formatDate(item.publishedAt)}
+                  </td>
                 </tr>
               ))}
             </tbody>
