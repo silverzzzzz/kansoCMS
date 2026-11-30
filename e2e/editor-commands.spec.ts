@@ -296,7 +296,9 @@ test('貼り付けとドロップで画像を挿入し、代替テキストを�
   const card = picker.locator('article').filter({ hasText: 'e2e-editor-drop.png' }).first()
   await expect(card.getByRole('button', { name: '選択', exact: true })).toBeVisible()
   await expect(
-    picker.getByRole('button', { name: /削除|URL コピー|alt 編集|その他の操作|縮小版を作成/ }),
+    picker.getByRole('button', {
+      name: /削除|URL コピー|代替テキストを編集|その他の操作|縮小版を作成/,
+    }),
   ).toHaveCount(0)
   await picker.getByRole('textbox', { name: 'メディアを検索' }).fill('e2e-editor-drop')
   await picker.getByRole('button', { name: '検索', exact: true }).click()

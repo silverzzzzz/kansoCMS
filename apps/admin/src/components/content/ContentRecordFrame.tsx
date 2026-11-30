@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts'
 import { errorMessage } from '../../api/errors.ts'
 import { pageRevisionsQuery, postRevisionsQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
+import { notify } from '../../lib/notices.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import type { EditorSave } from '../editing/useEditorSave.ts'
 import { MoreActions } from '../MoreActions.tsx'
@@ -24,7 +25,7 @@ export function ContentRecordFrame({
   children,
 }: {
   kind: 'page' | 'post'
-  item?: { id: number; status: string }
+  item?: { id: number; status: string; title?: string }
   heading: string
   publicPath?: string
   typeSlug?: string
@@ -67,6 +68,10 @@ export function ContentRecordFrame({
       await query.invalidateQueries({ queryKey: [collection, 'list'] })
       if (kind === 'page') await navigate({ to: '/pages', ignoreBlocker: true })
       else await navigate({ to: '/posts', search: { type: typeSlug }, ignoreBlocker: true })
+      const title = item?.title ? `「${item.title}」` : `この${name}`
+      notify(`${title}をゴミ箱へ移動しました。`, {
+        action: { label: '元に戻す', run: () => void undoTrash() },
+      })
     },
   })
   const duplicate = useMutation({
@@ -83,6 +88,24 @@ export function ContentRecordFrame({
       })
     },
   })
+  async function undoTrash() {
+    try {
+      const request = resource.restore.$post({ param })
+      await unwrap<Awaited<typeof request>>(request)
+      await query.invalidateQueries({ queryKey: [collection] })
+      notify('元に戻しました。', {
+        action: {
+          label: '開く',
+          run: () =>
+            void navigate({ to: kind === 'page' ? '/pages/$id' : '/posts/$id', params: param }),
+        },
+      })
+    } catch (error) {
+      notify(errorMessage(error, '元に戻せませんでした。ゴミ箱から戻してください。'), {
+        tone: 'error',
+      })
+    }
+  }
   const busy = remove.isPending || restore.isPending || duplicate.isPending
   const error = remove.error ?? restore.error ?? duplicate.error
   return (

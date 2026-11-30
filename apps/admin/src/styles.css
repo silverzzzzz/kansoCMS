@@ -97,6 +97,19 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .admin-notice {
+      animation: admin-notice-enter 160ms ease-out;
+    }
+  }
+
+  @keyframes admin-notice-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+
   .admin-drawer-sheet {
     display: flex;
     flex-direction: column;

@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, Field, inputClass } from '../../../components/ui.tsx'
 import { formatDateTime } from '../../../lib/datetime.ts'
+import { notify } from '../../../lib/notices.ts'
 
 export const Route = createFileRoute('/_auth/redirects/')({
   loader: ({ context }) => context.queryClient.ensureQueryData(redirectsQuery()),
@@ -69,6 +70,7 @@ function RedirectsPage() {
         }),
       ),
     onSuccess: async () => {
+      notify('リダイレクトを追加しました。')
       setFromPath('')
       setTo('')
       setStatus(301)
@@ -90,6 +92,7 @@ function RedirectsPage() {
           )
         : Promise.reject(new Error('編集対象がありません')),
     onSuccess: async () => {
+      notify('リダイレクトを保存しました。')
       setEditing(null)
       await invalidate()
     },
@@ -100,6 +103,7 @@ function RedirectsPage() {
         ? unwrap(api.redirects[':id'].$delete({ param: { id: String(deleting.id) } }))
         : Promise.reject(new Error('削除対象がありません')),
     onSuccess: async () => {
+      notify('リダイレクトを削除しました。')
       setDeleting(null)
       await invalidate()
     },

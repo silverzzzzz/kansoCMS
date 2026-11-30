@@ -7,6 +7,7 @@ import { type MediaItem, mediaListQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
 import { suggestAlt } from '../../lib/ai.ts'
 import { backfillImageVariants, needsImageVariants } from '../../lib/image-variants.ts'
+import { notify } from '../../lib/notices.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { AiSuggestButton } from '../content/AiSuggestButton.tsx'
 import { MoreActions } from '../MoreActions.tsx'
@@ -149,6 +150,9 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
               {item.width && item.height ? `${item.width}×${item.height}` : item.mime}
               {item.variants.length > 0 && ` ・ 縮小版 ${item.variants.length} 種`}
             </p>
+            {item.mime.startsWith('image/') && !item.alt && (
+              <p className="mt-1 text-xs font-medium text-amber-800">代替テキストがありません</p>
+            )}
             {onSelect ? (
               <Button className="mt-3" type="button" size="small" onClick={() => onSelect(item)}>
                 選択
@@ -194,7 +198,7 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
                   label={`${item.filename} のその他の操作`}
                   actions={[
                     {
-                      label: 'alt 編集',
+                      label: '代替テキストを編集',
                       run: () => {
                         setEditing(item.id)
                         setAlt(item.alt ?? '')
@@ -203,9 +207,12 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
                     {
                       label: 'URL コピー',
                       run: () =>
-                        void navigator.clipboard.writeText(
-                          new URL(item.url, window.location.origin).href,
-                        ),
+                        void navigator.clipboard
+                          .writeText(new URL(item.url, window.location.origin).href)
+                          .then(
+                            () => notify('URL をコピーしました。'),
+                            () => notify('URL をコピーできませんでした。', { tone: 'error' }),
+                          ),
                     },
                     { label: '削除', run: () => setDeleting(item) },
                   ]}

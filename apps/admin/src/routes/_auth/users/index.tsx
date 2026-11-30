@@ -9,6 +9,7 @@ import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, Field, inputClass } from '../../../components/ui.tsx'
+import { notify } from '../../../lib/notices.ts'
 import { toAdminHref } from '../../../routing.ts'
 
 export const Route = createFileRoute('/_auth/users/')({
@@ -114,6 +115,7 @@ function UsersPage() {
             }),
           )
         : Promise.reject(new Error('削除対象がありません')),
+    onSuccess: () => notify('ユーザーを削除しました。'),
     // Also on failure: the reason is shown on the page, behind the dialog.
     onSettled: async () => {
       setRemoving(null)

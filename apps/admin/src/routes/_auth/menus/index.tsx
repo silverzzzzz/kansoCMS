@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState } from '../../../components/ui.tsx'
 import { formatDateTime } from '../../../lib/datetime.ts'
+import { notify } from '../../../lib/notices.ts'
 
 export const Route = createFileRoute('/_auth/menus/')({
   loader: ({ context }) => context.queryClient.ensureQueryData(menusListQuery),
@@ -25,6 +26,7 @@ function MenusPage() {
         ? unwrap(api.menus[':id'].$delete({ param: { id: String(deleting.id) } }))
         : Promise.reject(new Error('削除対象がありません')),
     onSuccess: async () => {
+      notify('メニューを削除しました。')
       setDeleting(null)
       await queryClient.invalidateQueries({ queryKey: ['menus'] })
     },

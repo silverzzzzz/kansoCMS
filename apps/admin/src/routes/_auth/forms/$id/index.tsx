@@ -11,6 +11,7 @@ import { FormEditor } from '../../../../components/forms/FormEditor.tsx'
 import { PageHeading } from '../../../../components/PageHeading.tsx'
 import { NotFoundPanel } from '../../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../../components/ui.tsx'
+import { notify } from '../../../../lib/notices.ts'
 import { loadRecord, recordId } from '../../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/forms/$id/')({
@@ -38,6 +39,7 @@ function EditFormPage() {
   const remove = useMutation({
     mutationFn: () => unwrap(api.forms[':id'].$delete({ param: { id: String(id) } })),
     onSuccess: async () => {
+      notify('フォームを削除しました。')
       await queryClient.invalidateQueries({ queryKey: ['forms'] })
       await navigate({ to: '/forms', ignoreBlocker: true })
     },

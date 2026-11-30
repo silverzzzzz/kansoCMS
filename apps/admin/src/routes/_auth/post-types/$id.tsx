@@ -12,6 +12,7 @@ import { PageHeading } from '../../../components/PageHeading.tsx'
 import { PostTypeForm } from '../../../components/PostTypeForm.tsx'
 import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../components/ui.tsx'
+import { notify } from '../../../lib/notices.ts'
 import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
 export const Route = createFileRoute('/_auth/post-types/$id')({
@@ -35,6 +36,7 @@ function EditPostTypePage() {
   const remove = useMutation({
     mutationFn: () => unwrap(api['post-types'][':id'].$delete({ param: { id: String(id) } })),
     onSuccess: async () => {
+      notify('投稿タイプを削除しました。')
       await queryClient.invalidateQueries({ queryKey: ['post-types'] })
       await navigate({ to: '/post-types', ignoreBlocker: true })
     },

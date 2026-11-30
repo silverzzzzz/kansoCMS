@@ -9,6 +9,7 @@ import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, Field, inputClass } from '../../../components/ui.tsx'
+import { notify } from '../../../lib/notices.ts'
 
 export const Route = createFileRoute('/_auth/tags/')({
   loader: ({ context }) => context.queryClient.ensureQueryData(tagsQuery()),
@@ -31,6 +32,7 @@ function TagsPage() {
   const create = useMutation({
     mutationFn: () => unwrap(api.tags.$post({ json: { name, slug } })),
     onSuccess: async () => {
+      notify('タグを追加しました。')
       setName('')
       setSlug('')
       setSlugEdited(false)
@@ -48,6 +50,7 @@ function TagsPage() {
           )
         : Promise.reject(new Error('編集対象がありません')),
     onSuccess: async () => {
+      notify('タグを保存しました。')
       setEditing(null)
       await invalidate()
     },
@@ -58,6 +61,7 @@ function TagsPage() {
         ? unwrap(api.tags[':id'].$delete({ param: { id: String(deleting.id) } }))
         : Promise.reject(new Error('削除対象がありません')),
     onSuccess: async () => {
+      notify('タグを削除しました。')
       setDeleting(null)
       await invalidate()
     },

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { errorMessage } from '../../api/errors.ts'
 import type { MediaItem } from '../../api/queries.ts'
+import { notify } from '../../lib/notices.ts'
 import { mediaFileError, uploadMediaFile } from '../../lib/upload-media.ts'
 import { Alert, Button } from '../ui.tsx'
 
@@ -10,7 +11,9 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: (item: MediaItem) 
   const inputId = useId()
   const queryClient = useQueryClient()
   const [dragging, setDragging] = useState(false)
-  const [progress, setProgress] = useState<string | null>(null)
+  const [progress, setProgress] = useState<{ index: number; total: number; ratio: number } | null>(
+    null,
+  )
   const [failures, setFailures] = useState<string[]>([])
 
   async function upload(files: File[]) {
@@ -22,12 +25,16 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: (item: MediaItem) 
       else accepted.push(file)
     }
     let successCount = 0
+    let withoutAlt = 0
 
     for (const [index, file] of accepted.entries()) {
-      setProgress(`${index + 1} / ${accepted.length}`)
+      setProgress({ index: index + 1, total: accepted.length, ratio: 0 })
       try {
-        const item = await uploadMediaFile(file)
+        const item = await uploadMediaFile(file, (ratio) =>
+          setProgress({ index: index + 1, total: accepted.length, ratio }),
+        )
         successCount += 1
+        if (item.mime.startsWith('image/') && !item.alt) withoutAlt += 1
         onUploaded?.(item)
       } catch (error) {
         messages.push(`${file.name}: ${errorMessage(error, 'アップロードできませんでした')}`)
@@ -36,6 +43,11 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: (item: MediaItem) 
     setProgress(null)
     setFailures(messages)
     if (successCount > 0) {
+      notify(
+        withoutAlt > 0
+          ? `${successCount} 件アップロードしました。画像には「…」の「代替テキストを編集」から説明を入れてください。`
+          : `${successCount} 件アップロードしました。`,
+      )
       await queryClient.invalidateQueries({ queryKey: ['media'] })
     }
   }
@@ -76,7 +88,20 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: (item: MediaItem) 
             event.currentTarget.value = ''
           }}
         />
-        {progress && <p className="mt-3 text-sm">アップロード中 {progress}</p>}
+        {progress && (
+          <div className="mx-auto mt-3 max-w-xs text-sm">
+            <p>
+              アップロード中 {progress.index} / {progress.total} ({Math.round(progress.ratio * 100)}
+              %)
+            </p>
+            <progress
+              className="mt-2 block h-1.5 w-full accent-neutral-950"
+              max={1}
+              value={progress.ratio}
+              aria-label="アップロードの進み具合"
+            />
+          </div>
+        )}
       </fieldset>
       {failures.length > 0 && (
         <div className="mt-3">

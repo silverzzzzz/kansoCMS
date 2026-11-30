@@ -13,6 +13,7 @@ import { MobileNavigation } from '../components/MobileNavigation.tsx'
 import { NavigationProgress, useNavigationBusy } from '../components/NavigationProgress.tsx'
 import { AdminShell } from '../components/RouteStatus.tsx'
 import { SessionExpiredDialog } from '../components/SessionExpiredDialog.tsx'
+import { Toaster } from '../components/Toaster.tsx'
 import { toAdminHref } from '../routing.ts'
 
 const SIDEBAR_STORAGE_KEY = 'kanso:sidebar-collapsed'
@@ -150,6 +151,7 @@ function AuthLayout() {
           </AdminShell.Provider>
         </main>
         <SessionExpiredDialog userId={user.id} />
+        <Toaster />
       </div>
     </div>
   )

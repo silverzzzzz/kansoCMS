@@ -9,6 +9,7 @@ import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, Field, inputClass } from '../../../components/ui.tsx'
+import { notify } from '../../../lib/notices.ts'
 
 export const Route = createFileRoute('/_auth/api-keys/')({
   loader: ({ context }) =>
@@ -52,6 +53,7 @@ function ApiKeysPage() {
         ? unwrap(api['api-keys'][':id'].$delete({ param: { id: String(deleting.id) } }))
         : Promise.reject(new Error('失効対象がありません')),
     onSuccess: async () => {
+      notify('API キーを失効させました。')
       setDeleting(null)
       await queryClient.invalidateQueries({ queryKey: ['api-keys'] })
     },

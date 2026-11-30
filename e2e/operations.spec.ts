@@ -312,7 +312,7 @@ test.describe('editorial operations', () => {
     await more.click()
     await expect(card.getByRole('button', { name: '削除' })).toBeVisible()
     await expect(card.getByRole('button', { name: 'URL コピー' })).toBeVisible()
-    await card.getByRole('button', { name: 'alt 編集' }).press('Escape')
+    await card.getByRole('button', { name: '代替テキストを編集' }).press('Escape')
     await expect(more).toBeFocused()
     await expect(card.getByRole('button', { name: '削除' })).toBeHidden()
 

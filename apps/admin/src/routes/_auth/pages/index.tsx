@@ -1,6 +1,6 @@
 import { TRASH_RETENTION_DAYS } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
 import { errorMessage } from '../../../api/errors.ts'
@@ -9,6 +9,7 @@ import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, inputClass } from '../../../components/ui.tsx'
+import { notify } from '../../../lib/notices.ts'
 import { flattenPageTree } from '../../../lib/page-tree.ts'
 import { isScheduled } from '../../../lib/schedule.ts'
 
@@ -50,10 +51,19 @@ function PagesPage() {
     }),
   )
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['pages'] })
+  const router = useRouter()
   const restore = useMutation({
     mutationFn: (id: number) =>
       unwrap(api.pages[':id'].restore.$post({ param: { id: String(id) } })),
-    onSuccess: invalidate,
+    onSuccess: async ({ item }) => {
+      notify(`「${item.title}」を元に戻しました。`, {
+        action: {
+          label: '開く',
+          run: () => void router.navigate({ to: '/pages/$id', params: { id: String(item.id) } }),
+        },
+      })
+      await invalidate()
+    },
   })
   const purge = useMutation({
     mutationFn: () =>
