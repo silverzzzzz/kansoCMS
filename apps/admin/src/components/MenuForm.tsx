@@ -1,6 +1,8 @@
 import { type MenuFields, type MenuItem, slugify } from '@kanso/shared'
+import { useQuery } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import { fieldErrors } from '../api/errors.ts'
+import { pagesListQuery, postTypesQuery } from '../api/queries.ts'
 import { SaveBar } from './editing/SaveBar.tsx'
 import { useEditorSave } from './editing/useEditorSave.ts'
 import { SlugField, TextField } from './fields.tsx'
@@ -12,6 +14,21 @@ const smallButtonClass =
 
 /** Position-aligned React keys so reorders keep component state without index keys. */
 type ItemKeys = { self: string; children: string[] }
+
+function useLinkSuggestions() {
+  const pages = useQuery(pagesListQuery({ perPage: '100' }))
+  const types = useQuery(postTypesQuery)
+  return [
+    ...(pages.data?.items ?? []).map((page) => ({
+      value: page.path === 'home' ? '/' : `/${page.path}`,
+      label: page.title,
+    })),
+    ...(types.data?.items ?? []).map((type) => ({
+      value: `/${type.slug}`,
+      label: `${type.name}の一覧`,
+    })),
+  ]
+}
 
 export function MenuForm({
   initial,
@@ -75,6 +92,8 @@ export function MenuForm({
   }
 
   const id = useId()
+  const linkListId = `${id}-links`
+  const suggestions = useLinkSuggestions()
   function itemValidity(path: string) {
     return errors[path]
       ? ({ 'aria-invalid': true, 'aria-describedby': `${id}-${path}` } as const)
@@ -167,8 +186,9 @@ export function MenuForm({
                         {...itemValidity(`items.${index}.href`)}
                         value={item.href}
                         required
-                        placeholder="/path または https://…"
+                        placeholder="ページを選ぶか URL を入力"
                         aria-label={`項目 ${index + 1} のリンク先`}
+                        list={linkListId}
                         onChange={(event) => updateItem(index, { href: event.target.value })}
                       />
                       <button
@@ -231,8 +251,9 @@ export function MenuForm({
                                 {...itemValidity(`items.${index}.children.${childIndex}.href`)}
                                 value={child.href}
                                 required
-                                placeholder="/path または https://…"
+                                placeholder="ページを選ぶか URL を入力"
                                 aria-label={`項目 ${index + 1}-${childIndex + 1} のリンク先`}
+                                list={linkListId}
                                 onChange={(event) =>
                                   updateChildren(
                                     index,
@@ -268,6 +289,11 @@ export function MenuForm({
           )}
         </div>
       </fieldset>
+      <datalist id={linkListId}>
+        {suggestions.map((option) => (
+          <option key={option.value} value={option.value} label={option.label} />
+        ))}
+      </datalist>
     </form>
   )
 }

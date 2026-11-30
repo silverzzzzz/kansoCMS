@@ -143,7 +143,7 @@ test('保存中に書き足した内容と別の画面からの更新を保護�
   expect((await (await api.get(path)).json()).item.title).toBe('通信中の追記')
 })
 
-test('投稿で日本語のタグを変換確定してからスラッグを入力できる', async ({ page, api }) => {
+test('投稿で日本語のタグは変換確定のあとに仮のスラッグで追加される', async ({ page, api }) => {
   const suffix = uniqueSuffix()
   const typeSlug = `e2e-post-type-${suffix}`
   expect(
@@ -153,7 +153,6 @@ test('投稿で日本語のタグを変換確定してからスラッグを入�
       })
     ).status(),
   ).toBe(201)
-  const tagSlug = `e2e-tag-${suffix}`
   let tagId: number | undefined
   try {
     await page.goto(`/_admin/posts/new?type=${typeSlug}`)
@@ -165,21 +164,26 @@ test('投稿で日本語のタグを変換確定してからスラッグを入�
     await title.fill('季節のお知らせ')
     await expect(page.getByLabel('スラッグ', { exact: true })).toHaveValue(/^post-[0-9a-f]{8}$/)
     const tag = page.getByLabel('タグ', { exact: true })
-    await tag.fill('春の草花')
+    // Japanese only, and unique per run: a leftover tag with the same name would be reused.
+    const tagName = `春の草花${[...suffix].map((c) => String.fromCharCode(0x3042 + (c.charCodeAt(0) % 80))).join('')}`
+    await tag.fill(tagName)
+    let tagPosts = 0
+    page.on('request', (request) => {
+      if (request.url().endsWith('/api/v1/tags') && request.method() === 'POST') tagPosts += 1
+    })
     await tag.dispatchEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229 })
-    const slug = page.getByLabel('「春の草花」のスラッグ', { exact: true })
-    await expect(slug).toHaveCount(0)
-    await tag.press('Enter')
-    await expect(slug).toBeFocused()
-    await slug.fill(tagSlug)
+    // The composition's Enter only confirms the text; nothing is created yet.
+    await page.waitForTimeout(300)
+    expect(tagPosts).toBe(0)
     const created = page.waitForResponse(
       (r) => r.url().endsWith('/api/v1/tags') && r.request().method() === 'POST',
     )
-    await slug.press('Enter')
+    await tag.press('Enter')
     const response = await created
     expect(response.status()).toBe(201)
-    tagId = (await response.json()).item.id
-    await expect(slug).toHaveCount(0)
+    const body = await response.json()
+    tagId = body.item.id
+    expect(body.item.slug).toMatch(/^tag-[0-9a-f]{8}$/)
     await title.press('Control+s')
     await expect(page).toHaveURL(/\/_admin\/posts\/\d+\/?$/)
     const id = new URL(page.url()).pathname.split('/').filter(Boolean).at(-1)

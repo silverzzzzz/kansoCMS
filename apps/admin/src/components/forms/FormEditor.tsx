@@ -42,6 +42,15 @@ function nextOptionValue(field: Extract<FormField, { type: 'select' }>): string 
   return `option_${index}`
 }
 
+/** Keep each card's open state with its field when the field moves. */
+function moveOpen(open: boolean[], index: number, delta: number): boolean[] {
+  const next = [...open]
+  const destination = index + delta
+  if (destination < 0 || destination >= next.length) return open
+  ;[next[index], next[destination]] = [next[destination] ?? true, next[index] ?? true]
+  return next
+}
+
 export function FormEditor({
   initial,
   turnstileAvailable,
@@ -57,6 +66,11 @@ export function FormEditor({
     const value = initial ? draftFromForm(initial) : emptyDraft()
     return turnstileAvailable ? value : { ...value, turnstile: false }
   })
+  // Which field cards are open: short forms start open, longer ones folded; new fields open.
+  const [open, setOpen] = useState<boolean[]>(() =>
+    draft.fields.map(() => draft.fields.length <= 3),
+  )
+  const isOpen = (index: number) => open[index] ?? true
   const [slugEdited, setSlugEdited] = useState(Boolean(initial))
   const [clientErrors, setClientErrors] = useState<Record<string, string> | null>(null)
   const save = useEditorSave({
@@ -194,12 +208,13 @@ export function FormEditor({
               type="button"
               variant="secondary"
               disabled={draft.fields.length >= FORM_FIELDS_MAX}
-              onClick={() =>
+              onClick={() => {
+                setOpen((current) => [...current.slice(0, draft.fields.length), true])
                 setDraft((current) => ({
                   ...current,
                   fields: [...current.fields, newField('text', current.fields)],
                 }))
-              }
+              }}
             >
               フィールドを追加
             </Button>
@@ -212,22 +227,56 @@ export function FormEditor({
           <div className="mt-4 space-y-4">
             {draft.fields.map((field, index) => {
               const prefix = `fields.${index}`
+              const hasError = Object.keys(errors).some((key) => key.startsWith(`${prefix}.`))
+              const expanded = isOpen(index) || hasError
+              const bodyId = `form-field-${index}-body`
               return (
                 <div
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows are fully controlled; keying by name would remount (and blur) the row on every keystroke.
                   key={index}
                   className="border border-neutral-200 bg-white p-5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
-                    <p className="text-sm font-semibold">フィールド {index + 1}</p>
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-3 ${expanded ? 'border-b border-neutral-200 pb-4' : ''}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">
+                        {field.label || `フィールド ${index + 1}`}
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-600">
+                        {fieldTypeLabels[field.type]}
+                        {field.required && ' ・ 必須'}
+                        {field.name && ` ・ ${field.name}`}
+                      </p>
+                    </div>
                     <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="small"
+                        variant="secondary"
+                        aria-expanded={expanded}
+                        aria-controls={bodyId}
+                        disabled={hasError}
+                        onClick={() =>
+                          setOpen((current) => {
+                            const next = draft.fields.map((_, i) => current[i] ?? true)
+                            next[index] = !expanded
+                            return next
+                          })
+                        }
+                      >
+                        {expanded ? '閉じる' : '編集'}
+                      </Button>
                       <Button
                         type="button"
                         size="small"
                         variant="secondary"
                         aria-label={`フィールド ${index + 1} を上へ移動`}
                         disabled={index === 0}
-                        onClick={() => change('fields', moveField(draft.fields, index, -1))}
+                        onClick={() => {
+                          setOpen((current) => moveOpen(current, index, -1))
+                          change('fields', moveField(draft.fields, index, -1))
+                        }}
                       >
                         ↑
                       </Button>
@@ -237,7 +286,10 @@ export function FormEditor({
                         variant="secondary"
                         aria-label={`フィールド ${index + 1} を下へ移動`}
                         disabled={index === draft.fields.length - 1}
-                        onClick={() => change('fields', moveField(draft.fields, index, 1))}
+                        onClick={() => {
+                          setOpen((current) => moveOpen(current, index, 1))
+                          change('fields', moveField(draft.fields, index, 1))
+                        }}
                       >
                         ↓
                       </Button>
@@ -246,18 +298,20 @@ export function FormEditor({
                         actions={[
                           {
                             label: 'フィールドを削除',
-                            run: () =>
+                            run: () => {
+                              setOpen((current) => current.filter((_, i) => i !== index))
                               change(
                                 'fields',
                                 draft.fields.filter((_, fieldIndex) => fieldIndex !== index),
-                              ),
+                              )
+                            },
                           },
                         ]}
                       />
                     </div>
                   </div>
 
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <div id={bodyId} hidden={!expanded} className="mt-5 grid gap-5 sm:grid-cols-2">
                     <Field label="種類" error={errors[`${prefix}.type`]}>
                       <select
                         className={inputClass}

@@ -68,11 +68,9 @@ export function TagInput({
       select(existing)
       return
     }
-    const next = slug ?? slugify(name)
-    if (slug === null && !next) {
-      setSlug('')
-      return
-    }
+    // A name in Japanese has no ASCII to build a slug from: use a short random one,
+    // as posts and pages do. It can be changed on the tags screen.
+    const next = slug ?? (slugify(name) || `tag-${crypto.randomUUID().slice(0, 8)}`)
     if (!SLUG_PATTERN.test(next) || next.length > 120) {
       setSlug(next)
       setSlugError('半角英小文字・数字を使い、単語の間はハイフンで区切ってください。')

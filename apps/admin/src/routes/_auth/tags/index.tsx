@@ -24,6 +24,8 @@ function TagsPage() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
+  // For names without ASCII (Japanese): a short random slug the user can still edit.
+  const [fallbackSlug] = useState(() => `tag-${crypto.randomUUID().slice(0, 8)}`)
   const [editing, setEditing] = useState<TagItem | null>(null)
   const [editName, setEditName] = useState('')
   const [editSlug, setEditSlug] = useState('')
@@ -116,7 +118,7 @@ function TagsPage() {
             onChange={(event) => {
               const next = event.target.value
               setName(next)
-              if (!slugEdited) setSlug(slugify(next))
+              if (!slugEdited) setSlug(slugify(next) || (next.trim() ? fallbackSlug : ''))
             }}
           />
         </Field>
