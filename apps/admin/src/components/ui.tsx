@@ -17,7 +17,7 @@ const buttonVariants = {
 } as const
 
 function buttonLook(variant: keyof typeof buttonVariants, size: 'small' | 'normal') {
-  return `border font-medium outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${size === 'small' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}`
+  return `border font-medium outline-none transition-colors duration-150 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${size === 'small' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}`
 }
 
 /** Button look for elements that are not buttons, such as router links. */

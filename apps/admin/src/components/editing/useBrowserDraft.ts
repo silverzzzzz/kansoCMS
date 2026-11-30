@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { askConfirm } from '../../lib/confirm.ts'
 
 export type BrowserDraft<T> = {
   userId: number
@@ -118,9 +119,17 @@ export function useBrowserDraft<T>(draft: BrowserDraft<T> | undefined, value: T,
   }
 
   const staleDraft = !!candidate && candidate.version !== version
-  function restoreDraft() {
+  async function restoreDraft() {
     if (!candidate || !draft) return
-    if (dirty && !window.confirm('入力中の内容を、この端末の下書きに置き換えますか？')) return
+    if (
+      dirty &&
+      !(await askConfirm({
+        title: '下書きを復元',
+        description: '入力中の内容を、この端末に残っている下書きに置き換えます。',
+        confirmLabel: '置き換える',
+      }))
+    )
+      return
     adopted.current = candidate
     setCandidate(null)
     draft.restore(candidate.value, candidate.version)

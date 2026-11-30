@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { Button } from './ui.tsx'
 
 export function ConfirmDialog({
@@ -22,6 +22,7 @@ export function ConfirmDialog({
   children?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
@@ -32,13 +33,16 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onCancel={onClose}
       onClose={onClose}
       className="m-auto w-[min(28rem,calc(100%-2rem))] border border-neutral-300 bg-white p-0 text-neutral-950 backdrop:bg-black/35"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">
+            {title}
+          </h2>
           <button type="button" onClick={onClose} className="text-sm underline" aria-label="閉じる">
             閉じる
           </button>

@@ -80,14 +80,10 @@ test.describe('customize editor', () => {
     })
 
     await test.step('guard unsaved changes against in-app navigation', async () => {
-      // The click only completes once the confirm() dialog is handled, so dismiss it from a handler.
-      let promptMessage = ''
-      page.once('dialog', async (dialog) => {
-        promptMessage = dialog.message()
-        await dialog.dismiss()
-      })
       await page.getByRole('link', { name: '固定ページ', exact: true }).click()
-      expect(promptMessage).toContain('未保存の変更があります')
+      const confirm = page.getByRole('dialog', { name: '保存していない変更があります' })
+      await expect(confirm).toBeVisible()
+      await confirm.getByRole('button', { name: 'キャンセル' }).click()
       await expect(page).toHaveURL(/\/_admin\/customize/)
       await expect(page.getByText('未保存の変更があります')).toBeVisible()
     })

@@ -53,7 +53,7 @@ export function StarterSection({
   onPending,
 }: {
   onChanged: () => void
-  beforeChange: () => boolean
+  beforeChange: () => boolean | Promise<boolean>
   disabled: boolean
   onPending: (pending: boolean) => void
 }) {
@@ -170,8 +170,8 @@ export function StarterSection({
           <div className="flex justify-end border-t border-neutral-200 pt-5">
             <Button
               disabled={busy}
-              onClick={() => {
-                if (beforeChange()) install.mutate()
+              onClick={async () => {
+                if (await beforeChange()) install.mutate()
               }}
             >
               {install.isPending ? '作成中…' : 'サンプルサイトを入れる'}
@@ -188,8 +188,8 @@ export function StarterSection({
         description="まだ編集していないサンプルのページ・記事・フォーム・画像を削除します。編集したもの、使用中の画像、送信のあるフォームは残ります。この操作は元に戻せません。"
         confirmLabel="削除"
         pending={remove.isPending}
-        onConfirm={() => {
-          if (!busy && beforeChange()) remove.mutate()
+        onConfirm={async () => {
+          if (!busy && (await beforeChange())) remove.mutate()
         }}
         onClose={() => setConfirming(false)}
       />

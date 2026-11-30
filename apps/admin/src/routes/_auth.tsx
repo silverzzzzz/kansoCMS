@@ -8,6 +8,7 @@ import { unwrap } from '../api/request.ts'
 import { AdminErrorPage } from '../components/AdminErrorPage.tsx'
 import { AdminNavigation, NavigationIcon } from '../components/AdminNavigation.tsx'
 import { BrandLogo } from '../components/BrandLogo.tsx'
+import { ConfirmHost } from '../components/ConfirmHost.tsx'
 import { confirmEditorLeave } from '../components/editing/useEditorSave.ts'
 import { MobileNavigation } from '../components/MobileNavigation.tsx'
 import {
@@ -82,6 +83,12 @@ function AuthLayout() {
 
   return (
     <div className="min-h-dvh bg-neutral-100 text-neutral-950">
+      <a
+        href="#main-content"
+        className="sr-only z-50 bg-white px-4 py-3 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:ring-neutral-950"
+      >
+        本文へ移動
+      </a>
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
         {/* lg:pl-3.5 lines the sidebar toggle up with the navigation icons below it. */}
         <div className="flex h-16 items-center gap-3 px-4 sm:gap-4 sm:px-8 lg:pl-3.5">
@@ -114,7 +121,9 @@ function AuthLayout() {
               type="button"
               disabled={logout.isPending}
               onClick={() => {
-                if (confirmEditorLeave()) logout.mutate()
+                void confirmEditorLeave().then((leave) => {
+                  if (leave) logout.mutate()
+                })
               }}
               className="min-h-11 shrink-0 border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-800 outline-none hover:border-neutral-950 hover:text-neutral-950 focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-neutral-400"
             >
@@ -149,6 +158,8 @@ function AuthLayout() {
         )}
         <NavigationProgress busy={busy} />
         <main
+          id="main-content"
+          tabIndex={-1}
           ref={main}
           aria-busy={busy || undefined}
           className={`mx-auto min-w-0 max-w-6xl px-4 py-6 transition-opacity [overflow-wrap:anywhere] sm:px-8 sm:py-10 ${busy ? 'opacity-60' : ''}`}
@@ -159,6 +170,7 @@ function AuthLayout() {
         </main>
         <SessionExpiredDialog userId={user.id} />
         <Toaster />
+        <ConfirmHost />
       </div>
     </div>
   )

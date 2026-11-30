@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts'
 import { errorMessage } from '../../api/errors.ts'
 import { pageRevisionsQuery, postRevisionsQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
+import { askConfirm } from '../../lib/confirm.ts'
 import { notify } from '../../lib/notices.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import type { EditorSave } from '../editing/useEditorSave.ts'
@@ -152,12 +153,14 @@ export function ContentRecordFrame({
                 type="button"
                 variant="secondary"
                 disabled={busy || save.pending}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     !save.dirty ||
-                    window.confirm(
-                      '未保存の変更があります。最後に保存した内容を複製して移動しますか？',
-                    )
+                    (await askConfirm({
+                      title: '保存していない変更があります',
+                      description: '最後に保存した内容を複製して、複製した記事に移動します。',
+                      confirmLabel: '複製して移動',
+                    }))
                   )
                     duplicate.mutate()
                 }}

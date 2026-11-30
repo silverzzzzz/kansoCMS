@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    flex-shrink: 0;
+    accent-color: var(--color-neutral-950);
+  }
+}
+
 @layer components {
   .admin-drawer {
     position: fixed;

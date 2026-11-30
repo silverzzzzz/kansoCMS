@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { isSignedOut } from '../../api/errors.ts'
+import { askConfirm } from '../../lib/confirm.ts'
 import { retryAfterSignIn } from '../../lib/session.ts'
 import { type BrowserDraft, useBrowserDraft } from './useBrowserDraft.ts'
 
@@ -36,11 +37,16 @@ type RegisteredForm = {
 }
 
 const forms = new Set<RegisteredForm>()
-const leaveMessage = '未保存の変更があります。この画面を離れますか？'
+const leaveMessage = 'この画面を離れると、保存していない変更は失われます。'
 
 /** Check before an action such as logout destroys the editing session. */
-export function confirmEditorLeave(message = leaveMessage) {
-  return !Array.from(forms).some((entry) => entry.needsGuard()) || window.confirm(message)
+export async function confirmEditorLeave(message = leaveMessage): Promise<boolean> {
+  if (!Array.from(forms).some((entry) => entry.needsGuard())) return true
+  return askConfirm({
+    title: '保存していない変更があります',
+    description: message,
+    confirmLabel: '変更を捨てて移動',
+  })
 }
 
 function saveShortcut(event: KeyboardEvent) {
@@ -91,10 +97,15 @@ export function useEditorLeaveGuard(isDirty: boolean, form?: RegisteredForm) {
       if (!forms.size) window.removeEventListener('keydown', saveShortcut)
     }
   }, [entry])
-  const shouldBlockFn = useCallback(() => {
+  const shouldBlockFn = useCallback(async () => {
     // Settings, for example, has multiple independently saved forms on one route.
     const firstDirty = Array.from(forms).find((registered) => registered.needsGuard())
-    return firstDirty === entry && !window.confirm(leaveMessage)
+    if (firstDirty !== entry) return false
+    return !(await askConfirm({
+      title: '保存していない変更があります',
+      description: leaveMessage,
+      confirmLabel: '変更を捨てて移動',
+    }))
   }, [entry])
   useBlocker({ shouldBlockFn, enableBeforeUnload: entry.needsGuard, disabled: !isDirty })
   return entry.formRef

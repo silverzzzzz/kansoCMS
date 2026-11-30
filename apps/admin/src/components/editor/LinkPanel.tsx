@@ -91,7 +91,8 @@ export function LinkPanel({ editor, close }: { editor: Editor; close: () => void
           閉じる
         </button>
       </div>
-      <label className="editor-new-tab">
+      {/* Keep focus in the panel: a click on the label must not blur it closed. */}
+      <label className="editor-new-tab" onMouseDown={(event) => event.preventDefault()}>
         <input
           type="checkbox"
           checked={newTab}
