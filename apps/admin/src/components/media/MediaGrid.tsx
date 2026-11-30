@@ -1,5 +1,5 @@
 import { canSuggestAlt, mediaVariantUrl } from '@kanso/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { api } from '../../api/client.ts'
 import { errorMessage } from '../../api/errors.ts'
@@ -22,9 +22,10 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
   const [editing, setEditing] = useState<number | null>(null)
   const [alt, setAlt] = useState('')
   const [deleting, setDeleting] = useState<MediaItem | null>(null)
-  const media = useQuery(
-    mediaListQuery({ page: String(page), perPage: '40', q: search || undefined }),
-  )
+  const media = useQuery({
+    ...mediaListQuery({ page: String(page), perPage: '40', q: search || undefined }),
+    placeholderData: keepPreviousData,
+  })
   const saveAlt = useMutation({
     mutationFn: ({ item, value }: { item: MediaItem; value: string }) =>
       unwrap(
@@ -115,7 +116,10 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
       )}
       {media.isLoading && <p className="text-sm text-neutral-600">読み込み中…</p>}
       {media.data?.items.length === 0 && <EmptyState>メディアはありません。</EmptyState>}
-      <div className="grid gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        aria-busy={media.isPlaceholderData || undefined}
+        className={`grid gap-px border border-neutral-200 bg-neutral-200 transition-opacity sm:grid-cols-2 lg:grid-cols-4 ${media.isPlaceholderData ? 'opacity-60' : ''}`}
+      >
         {media.data?.items.map((item) => (
           <article key={item.id} className="bg-white p-3">
             <button

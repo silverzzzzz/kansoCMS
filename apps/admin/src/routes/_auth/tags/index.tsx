@@ -1,5 +1,5 @@
 import { slugify } from '@kanso/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
@@ -26,7 +26,7 @@ function TagsPage() {
   const [editName, setEditName] = useState('')
   const [editSlug, setEditSlug] = useState('')
   const [deleting, setDeleting] = useState<TagItem | null>(null)
-  const tags = useQuery(tagsQuery(search || undefined))
+  const tags = useQuery({ ...tagsQuery(search || undefined), placeholderData: keepPreviousData })
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['tags'] })
   const create = useMutation({
     mutationFn: () => unwrap(api.tags.$post({ json: { name, slug } })),
@@ -132,7 +132,10 @@ function TagsPage() {
           </Button>
         </div>
       </form>
-      <div className="mt-6">
+      <div
+        className={`mt-6 transition-opacity ${tags.isPlaceholderData ? 'opacity-60' : ''}`}
+        aria-busy={tags.isPlaceholderData || undefined}
+      >
         {tags.data?.items.length === 0 ? (
           <EmptyState>タグはありません。</EmptyState>
         ) : (

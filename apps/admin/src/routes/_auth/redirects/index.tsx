@@ -4,7 +4,7 @@ import {
   REDIRECT_STATUSES,
   type RedirectStatus,
 } from '@kanso/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { api } from '../../../api/client.ts'
@@ -56,7 +56,10 @@ function RedirectsPage() {
     errors: { line: number; message: string }[]
     truncated: boolean
   } | null>(null)
-  const redirects = useQuery(redirectsQuery(search || undefined))
+  const redirects = useQuery({
+    ...redirectsQuery(search || undefined),
+    placeholderData: keepPreviousData,
+  })
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['redirects'] })
   const create = useMutation({
     mutationFn: () =>
@@ -239,7 +242,10 @@ function RedirectsPage() {
           </div>
         )}
       </details>
-      <div className="mt-6">
+      <div
+        className={`mt-6 transition-opacity ${redirects.isPlaceholderData ? 'opacity-60' : ''}`}
+        aria-busy={redirects.isPlaceholderData || undefined}
+      >
         {redirects.data?.items.length === 0 ? (
           <EmptyState>リダイレクトはありません。</EmptyState>
         ) : (

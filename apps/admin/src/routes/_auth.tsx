@@ -10,6 +10,7 @@ import { AdminNavigation, NavigationIcon } from '../components/AdminNavigation.t
 import { BrandLogo } from '../components/BrandLogo.tsx'
 import { confirmEditorLeave } from '../components/editing/useEditorSave.ts'
 import { MobileNavigation } from '../components/MobileNavigation.tsx'
+import { NavigationProgress, useNavigationBusy } from '../components/NavigationProgress.tsx'
 import { AdminShell } from '../components/RouteStatus.tsx'
 import { SessionExpiredDialog } from '../components/SessionExpiredDialog.tsx'
 import { toAdminHref } from '../routing.ts'
@@ -51,6 +52,7 @@ function AuthLayout() {
   const { queryClient } = Route.useRouteContext()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(readSidebarCollapsed)
+  const busy = useNavigationBusy()
   const toggleSidebar = () => {
     const next = !collapsed
     setCollapsed(next)
@@ -138,7 +140,11 @@ function AuthLayout() {
             {logoutError}
           </p>
         )}
-        <main className="mx-auto min-w-0 max-w-6xl px-4 py-6 [overflow-wrap:anywhere] sm:px-8 sm:py-10">
+        <NavigationProgress busy={busy} />
+        <main
+          aria-busy={busy || undefined}
+          className={`mx-auto min-w-0 max-w-6xl px-4 py-6 transition-opacity [overflow-wrap:anywhere] sm:px-8 sm:py-10 ${busy ? 'opacity-60' : ''}`}
+        >
           <AdminShell.Provider value={true}>
             <Outlet />
           </AdminShell.Provider>

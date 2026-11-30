@@ -60,6 +60,43 @@
     }
   }
 
+  /* Indeterminate bar under the header while the next screen loads (see NavigationProgress). */
+  .admin-progress {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: 4rem;
+    z-index: 40;
+    block-size: 3px;
+    overflow: hidden;
+    background: color-mix(in oklch, var(--color-neutral-950) 12%, transparent);
+  }
+
+  .admin-progress::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inline-size: 35%;
+    background: var(--color-neutral-950);
+    animation: admin-progress 1.1s ease-in-out infinite;
+  }
+
+  @keyframes admin-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .admin-progress::before {
+      inline-size: 100%;
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+
   .admin-drawer-sheet {
     display: flex;
     flex-direction: column;
