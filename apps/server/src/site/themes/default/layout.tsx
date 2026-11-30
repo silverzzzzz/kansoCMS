@@ -15,6 +15,8 @@ export function Layout({
   scripts = [],
   themeSettings,
   extras,
+  chrome = 'full',
+  notice,
   children,
 }: LayoutProps) {
   return (
@@ -31,27 +33,32 @@ export function Layout({
           <SiteHeadExtras extras={extras} />
         </head>
         <body class="theme-default">
+          {notice && <div class="site-notice">{notice}</div>}
           <header class="site-header">
             <a class="site-title" href="/">
               {meta.siteName}
             </a>
-            <nav class="site-nav">
-              <SiteNav items={nav} />
-            </nav>
-            {/* biome-ignore lint/a11y/useSemanticElements: Keep the GET form itself as the search landmark. */}
-            <form class="site-search" role="search" action="/search" method="get">
-              <label class="visually-hidden" for="site-search-q">
-                {search.label}
-              </label>
-              <input
-                id="site-search-q"
-                type="search"
-                name="q"
-                placeholder={search.placeholder}
-                maxlength={100}
-              />
-              <button type="submit">{search.button}</button>
-            </form>
+            {chrome === 'full' && (
+              <>
+                <nav class="site-nav">
+                  <SiteNav items={nav} />
+                </nav>
+                {/* biome-ignore lint/a11y/useSemanticElements: Keep the GET form itself as the search landmark. */}
+                <form class="site-search" role="search" action="/search" method="get">
+                  <label class="visually-hidden" for="site-search-q">
+                    {search.label}
+                  </label>
+                  <input
+                    id="site-search-q"
+                    type="search"
+                    name="q"
+                    placeholder={search.placeholder}
+                    maxlength={100}
+                  />
+                  <button type="submit">{search.button}</button>
+                </form>
+              </>
+            )}
           </header>
           <main class="site-main">{children}</main>
           <footer class="site-footer">

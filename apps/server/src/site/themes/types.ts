@@ -27,6 +27,10 @@ export interface LayoutProps {
   themeSettings?: SectionValues
   /** Site-wide favicon / verification meta / raw-HTML injections. */
   extras?: SiteExtras
+  /** `minimal` leaves out the navigation and the search form (maintenance page). */
+  chrome?: 'full' | 'minimal'
+  /** A bar above the header, such as the draft preview notice. */
+  notice?: Child
   children: Child
 }
 

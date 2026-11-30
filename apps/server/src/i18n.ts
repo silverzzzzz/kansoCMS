@@ -1,10 +1,12 @@
 import { DEFAULT_SUBMISSION_MESSAGES, type SubmissionMessages } from '@kanso/shared'
 
 export type SiteMessages = {
-  notFound: { title: string; body: string }
+  notFound: { title: string; body: string; home: string }
   /** A path with a 410 rule (removed on purpose). */
-  gone: { title: string; body: string }
-  maintenance: { body: string }
+  gone: { title: string; body: string; home: string }
+  maintenance: { title: string; body: string }
+  /** The bar above a draft preview: staff preview, or a shared link. */
+  preview: { draft: string; shared: string; edit: string }
   home: { running: string; hintBefore: string; hintAfter: string }
   archive: {
     categoryHeading: (term: string, type: string) => string
@@ -45,9 +47,18 @@ export const en: SiteMessages = {
     noResults: 'No results.',
     kindPage: 'Page',
   },
-  notFound: { title: 'Not Found', body: 'Page not found.' },
-  gone: { title: 'Page Removed', body: 'This page has been removed.' },
-  maintenance: { body: 'This site is under maintenance. Please check back soon.' },
+  notFound: {
+    title: 'Page not found',
+    body: 'Page not found. It may have moved or been removed.',
+    home: 'Go to the home page',
+  },
+  gone: { title: 'Page Removed', body: 'This page has been removed.', home: 'Go to the home page' },
+  maintenance: { title: 'Under maintenance', body: 'Please check back soon.' },
+  preview: {
+    draft: 'Draft preview. This content is not published.',
+    shared: 'Shared draft preview. The content may change before it is published.',
+    edit: 'Back to the editor',
+  },
   home: {
     running: 'kansoCMS is running.',
     hintBefore: 'Create a page with the path ',
@@ -85,14 +96,22 @@ export const ja: SiteMessages = {
   },
   notFound: {
     title: 'ページが見つかりません',
-    body: 'お探しのページは見つかりませんでした。',
+    body: 'お探しのページは見つかりませんでした。URL が変わったか、ページが削除された可能性があります。',
+    home: 'トップページへ',
   },
   gone: {
     title: 'ページは削除されました',
     body: 'お探しのページは削除されました。',
+    home: 'トップページへ',
   },
   maintenance: {
-    body: 'ただいまメンテナンス中です。しばらくしてからもう一度アクセスしてください。',
+    title: 'ただいまメンテナンス中です',
+    body: 'しばらくしてからもう一度アクセスしてください。',
+  },
+  preview: {
+    draft: '下書きのプレビューです。この内容はまだ公開されていません。',
+    shared: '共有された下書きのプレビューです。公開前の内容のため、変わることがあります。',
+    edit: '編集画面に戻る',
   },
   home: {
     running: 'kansoCMS は動作しています。',

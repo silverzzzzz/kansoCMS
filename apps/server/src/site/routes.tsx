@@ -71,9 +71,10 @@ site.use(
         search={ctx.search}
         themeSettings={ctx.themeSettings}
         extras={ctx.siteExtras}
+        chrome="minimal"
       >
         <section class="page">
-          <h1>{ctx.site.name}</h1>
+          <h1>{ctx.messages.maintenance.title}</h1>
           <p>{settings.maintenanceMessage || ctx.messages.maintenance.body}</p>
         </section>
       </ctx.theme.Layout>,
@@ -449,8 +450,22 @@ async function notFound(c: Context<AppEnv>) {
   const custom = notFoundPageId ? await c.var.kanso.pages.findPublishedById(notFoundPageId) : null
   let body = (
     <section class="page">
-      <h1>404</h1>
+      <h1>{ctx.messages.notFound.title}</h1>
       <p>{ctx.messages.notFound.body}</p>
+      <form class="error-page-search" action="/search" method="get">
+        <label for="not-found-q">{ctx.search.label}</label>
+        <input
+          id="not-found-q"
+          type="search"
+          name="q"
+          placeholder={ctx.search.placeholder}
+          maxlength={100}
+        />
+        <button type="submit">{ctx.search.button}</button>
+      </form>
+      <p>
+        <a href="/">{ctx.messages.notFound.home}</a>
+      </p>
     </section>
   )
   if (custom) {
@@ -495,8 +510,11 @@ async function gone(c: Context<AppEnv>) {
       extras={ctx.siteExtras}
     >
       <section class="page">
-        <h1>410</h1>
+        <h1>{ctx.messages.gone.title}</h1>
         <p>{ctx.messages.gone.body}</p>
+        <p>
+          <a href="/">{ctx.messages.gone.home}</a>
+        </p>
       </section>
     </ctx.theme.Layout>,
     410,

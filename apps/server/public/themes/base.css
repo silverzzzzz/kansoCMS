@@ -338,3 +338,59 @@
 .section-post-list-more a {
   color: var(--color-accent);
 }
+
+/* Bar above the header on draft previews. */
+.site-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 1rem;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.site-notice a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* 404 / 410: what happened, then a way on. */
+.error-page-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1.5rem;
+}
+
+.error-page-search label {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.error-page-search input,
+.error-page-search button {
+  font: inherit;
+  color: inherit;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  padding: 0.375rem 0.625rem;
+}
+
+.error-page-search input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.error-page-search button {
+  cursor: pointer;
+}
+
+.site-notice p {
+  margin: 0;
+}

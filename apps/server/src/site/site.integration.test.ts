@@ -70,8 +70,11 @@ describe('public site over a real database', () => {
       const html = await response.text()
 
       expect(response.status).toBe(503)
-      expect(html).toContain('ただいまメンテナンス中です')
+      expect(html).toContain('<h1>ただいまメンテナンス中です</h1>')
       expect(html).not.toContain('お探しのページは見つかりませんでした')
+      // Every link would lead back here, so the page has no navigation or search.
+      expect(html).not.toContain('class="site-nav"')
+      expect(html).not.toContain('class="site-search"')
     })
 
     it('prefers the configured message and lets signed-in staff through', async () => {
@@ -83,6 +86,23 @@ describe('public site over a real database', () => {
       expect(await (await test.request('/')).text()).toContain('12 時に再開します')
       await test.signIn()
       expect((await test.request('/')).status).toBe(200)
+    })
+  })
+
+  describe('draft preview', () => {
+    it('marks the page as a draft and links back to its editor', async () => {
+      const page = await test.kanso.pages.create(
+        { slug: 'draft-notice', title: 'Draft', status: 'draft' },
+        context,
+      )
+      await test.signIn()
+
+      const response = await test.request(`/preview/page/${page.id}`)
+      const html = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(html).toContain('class="site-notice"')
+      expect(html).toContain(`href="/_admin/pages/${page.id}"`)
     })
   })
 

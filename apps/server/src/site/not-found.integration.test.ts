@@ -77,7 +77,7 @@ describe('missing paths on the public site', () => {
     const response = await test.request('/retired')
     expect(response.status).toBe(410)
     const html = await response.text()
-    expect(html).toContain('<h1>410</h1>')
+    expect(html).toMatch(/<h1>(Page Removed|ページは削除されました)<\/h1>/)
     expect(html).toContain('name="robots" content="noindex, follow"')
     await test.flush()
 

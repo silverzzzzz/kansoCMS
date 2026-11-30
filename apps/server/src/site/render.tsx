@@ -10,6 +10,7 @@ import {
 import { extractToc, injectHeadingIds } from '@kanso/shared'
 import type { Context } from 'hono'
 import { raw } from 'hono/html'
+import type { Child } from 'hono/jsx'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { AppEnv } from '../env.ts'
 import { loadSiteContext, type SiteRequestContext } from './context.ts'
@@ -27,6 +28,8 @@ interface RenderOptions {
   ctx?: SiteRequestContext
   form?: FormState
   status?: ContentfulStatusCode
+  /** Shown above the header (draft previews). */
+  notice?: Child
 }
 
 export async function renderPage(c: Context<AppEnv>, page: Page, options: RenderOptions = {}) {
@@ -97,6 +100,7 @@ export async function renderPage(c: Context<AppEnv>, page: Page, options: Render
       scripts={prepared.scripts}
       themeSettings={ctx.themeSettings}
       extras={ctx.siteExtras}
+      notice={options.notice}
     >
       {sections ? (
         <SectionsBody sections={sections} formatDate={ctx.formatDate} />
@@ -180,6 +184,7 @@ export async function renderPost(
       scripts={prepared.scripts}
       themeSettings={ctx.themeSettings}
       extras={ctx.siteExtras}
+      notice={options.notice}
     >
       <ctx.theme.PostArticle
         post={post}

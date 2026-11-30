@@ -607,7 +607,12 @@ describe('site not found page', () => {
     const response = await app.request('/missing', undefined, env, executionCtx)
 
     expect(response.status).toBe(404)
-    expect(await response.text()).toContain('お探しのページは見つかりませんでした。')
+    const html = await response.text()
+    expect(html).toContain('<h1>ページが見つかりません</h1>')
+    expect(html).toContain('お探しのページは見つかりませんでした。')
+    // A way on: search the site or go home.
+    expect(html).toContain('id="not-found-q"')
+    expect(html).toContain('<a href="/">トップページへ</a>')
   })
 
   it('falls back to the English message for an unsupported locale', async () => {
@@ -1084,7 +1089,7 @@ describe('custom 404', () => {
     const html = await response.text()
 
     expect(response.status).toBe(404)
-    expect(html).toContain('<h1>404</h1>')
+    expect(html).toContain('<h1>Page not found</h1>')
   })
 
   it('falls back to the standard 404 when the configured page is not public', async () => {
@@ -1093,7 +1098,7 @@ describe('custom 404', () => {
     const html = await response.text()
 
     expect(response.status).toBe(404)
-    expect(html).toContain('<h1>404</h1>')
+    expect(html).toContain('<h1>Page not found</h1>')
     expect(html).not.toContain('Sorry, that page is gone.')
   })
 })
@@ -1201,6 +1206,10 @@ describe('draft share preview', () => {
     expect(html).toContain('noindex')
     expect(html).toContain('nofollow')
     expect(html).toContain('Write to us.')
+    // Visitors see it is a draft, without a way into the admin.
+    expect(html).toContain('class="site-notice"')
+    expect(html).toContain('Shared draft preview.')
+    expect(html).not.toContain('Back to the editor')
   })
 
   it('returns 404 for an unknown or expired token', async () => {
