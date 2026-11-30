@@ -8,4 +8,4 @@ declare module 'node:child_process' {
   ): string
 }
 
-declare const process: { execPath: string }
+declare const process: { execPath: string; env: Record<string, string | undefined> }

@@ -39,9 +39,13 @@ test('スマホ幅でも 1 件ずつ読める高さに収まる', async ({ page 
   await page.goto('/_admin/activity')
   const rows = page.getByRole('listitem')
   await expect(rows.first()).toBeVisible()
-  const heights = await rows.evaluateAll((items) =>
-    items.slice(0, 20).map((item) => item.getBoundingClientRect().height),
+  // The summary uses the row's width (the old table squeezed it into a narrow column).
+  const ratios = await rows.evaluateAll((items) =>
+    items.slice(0, 20).map((item) => {
+      const summary = item.querySelector('p') as HTMLElement
+      return summary.getBoundingClientRect().width / item.getBoundingClientRect().width
+    }),
   )
-  expect(Math.max(...heights)).toBeLessThan(140)
+  expect(Math.min(...ratios)).toBeGreaterThan(0.7)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

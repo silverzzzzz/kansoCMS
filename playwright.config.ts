@@ -9,6 +9,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
+  // On CI, failures also become annotations on the commit (readable without signing in).
+  reporter: process.env.CI ? [['github'], ['line']] : 'list',
   expect: { timeout: 10_000 },
   use: {
     baseURL,

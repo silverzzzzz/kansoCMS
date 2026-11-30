@@ -71,6 +71,10 @@ test('アップロード中は進み具合を出し、終わったら代替テ�
   await expect(card.getByText('代替テキストがありません')).toBeVisible()
 
   await card.getByRole('button', { name: /その他の操作/ }).click()
+  // The system clipboard depends on the OS and window focus; replace it with a stub.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', { value: async () => {} })
+  })
   await card.getByRole('button', { name: 'URL コピー' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'URL をコピーしました。' })).toBeVisible()
 })
