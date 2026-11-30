@@ -128,12 +128,13 @@ export const forms = new Hono<AppEnv>()
   )
   .delete('/:id', zValidator('param', idParamSchema, validationHook), async (c) => {
     const id = c.req.valid('param').id
+    const { name } = await c.var.kanso.forms.get(id)
     await c.var.kanso.forms.delete(id)
     await logActivity(c, {
       action: 'delete',
       targetType: 'form',
       targetId: id,
-      summary: `フォーム #${id} を削除`,
+      summary: `フォーム「${name}」を削除`,
     })
     return c.json({ ok: true })
   })

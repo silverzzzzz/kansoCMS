@@ -583,21 +583,23 @@ export function postsService(db: Db) {
    * `DELETE /posts/:id` trashes; only `?force=true` purges. Repeating the
    * request on a trashed post is a no-op (see `pages.delete`).
    */
-  async function deletePost(id: number, options?: { force?: boolean }): Promise<void> {
+  async function deletePost(id: number, options?: { force?: boolean }): Promise<{ title: string }> {
     const current = await getAny(id)
+    const deleted = { title: current.title }
     if (options?.force) {
       await db.batch([
         db.delete(posts).where(eq(posts.id, id)),
         revisions.deleteStatement('post', id),
         shareLinks.deleteForTargetStatement('post', id),
       ])
-      return
+      return deleted
     }
-    if (current.deletedAt !== null) return
+    if (current.deletedAt !== null) return deleted
     await db
       .update(posts)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(eq(posts.id, id))
+    return deleted
   }
 
   /** Restore a trashed post after checking its slug is still free. */

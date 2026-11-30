@@ -18,7 +18,7 @@ const post = {
 function testSetup() {
   const list = vi.fn().mockResolvedValue({ items: [post], total: 1 })
   const findBySlug = vi.fn().mockResolvedValue({ id: 1, slug: 'blog' })
-  const deletePost = vi.fn().mockResolvedValue(undefined)
+  const deletePost = vi.fn().mockResolvedValue({ title: 'Hello' })
   const restore = vi.fn().mockResolvedValue({ ...post, deletedAt: null })
   const update = vi.fn().mockResolvedValue({ ...post, pinned: true })
   const kanso: Kanso = Object.assign(Object.create(null), {

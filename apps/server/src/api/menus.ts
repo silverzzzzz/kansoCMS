@@ -39,12 +39,13 @@ export const menus = new Hono<AppEnv>()
   )
   .delete('/:id', zValidator('param', idParamSchema, validationHook), async (c) => {
     const id = c.req.valid('param').id
+    const { name } = await c.var.kanso.menus.get(id)
     await c.var.kanso.menus.delete(id)
     await logActivity(c, {
       action: 'delete',
       targetType: 'menu',
       targetId: id,
-      summary: `メニュー #${id} を削除`,
+      summary: `メニュー「${name}」を削除`,
     })
     return c.json({ ok: true })
   })

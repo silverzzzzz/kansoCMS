@@ -105,12 +105,13 @@ export const postTypes = new Hono<AppEnv>()
   )
   .delete('/:id', zValidator('param', idParamSchema, validationHook), async (c) => {
     const id = c.req.valid('param').id
+    const { name } = await c.var.kanso.postTypes.get(id)
     await c.var.kanso.postTypes.delete(id)
     await logActivity(c, {
       action: 'delete',
       targetType: 'post_type',
       targetId: id,
-      summary: `投稿タイプ #${id} を削除`,
+      summary: `投稿タイプ「${name}」を削除`,
     })
     return c.json({ ok: true })
   })

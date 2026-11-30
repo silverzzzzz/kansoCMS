@@ -119,12 +119,14 @@ export const pages = new Hono<AppEnv>()
     async (c) => {
       const id = c.req.valid('param').id
       const force = c.req.valid('query').force === 'true'
-      await c.var.kanso.pages.delete(id, { force })
+      const { title } = await c.var.kanso.pages.delete(id, { force })
       await logActivity(c, {
         action: force ? 'purge' : 'trash',
         targetType: 'page',
         targetId: id,
-        summary: force ? `固定ページ #${id} を完全削除` : `固定ページ #${id} をゴミ箱へ`,
+        summary: force
+          ? `固定ページ「${title}」を完全に削除`
+          : `固定ページ「${title}」をゴミ箱へ移動`,
       })
       return c.json({ ok: true })
     },

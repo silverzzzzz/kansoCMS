@@ -71,12 +71,13 @@ export const redirects = new Hono<AppEnv>()
   )
   .delete('/:id', zValidator('param', idParamSchema, validationHook), async (c) => {
     const id = c.req.valid('param').id
+    const { fromPath } = await c.var.kanso.redirects.get(id)
     await c.var.kanso.redirects.delete(id)
     await logActivity(c, {
       action: 'delete',
       targetType: 'redirect',
       targetId: id,
-      summary: `リダイレクト #${id} を削除`,
+      summary: `リダイレクト /${fromPath} を削除`,
     })
     return c.json({ ok: true })
   })

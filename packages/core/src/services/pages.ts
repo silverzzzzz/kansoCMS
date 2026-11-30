@@ -378,10 +378,14 @@ export function pagesService(db: Db) {
    * never skip the trash. Trashing cascades to live descendants via the
    * materialized path prefix.
    */
-  async function deletePage(id: number, options?: { force?: boolean }): Promise<void> {
+  async function deletePage(id: number, options?: { force?: boolean }): Promise<{ title: string }> {
     const current = await getAny(id)
-    if (options?.force) return purgePage(id)
-    if (current.deletedAt !== null) return
+    const deleted = { title: current.title }
+    if (options?.force) {
+      await purgePage(id)
+      return deleted
+    }
+    if (current.deletedAt !== null) return deleted
     const now = new Date()
     await db.batch([
       db.update(pages).set({ deletedAt: now, updatedAt: now }).where(eq(pages.id, id)),
@@ -390,6 +394,7 @@ export function pagesService(db: Db) {
         .set({ deletedAt: now, updatedAt: now })
         .where(and(startsWith(pages.path, `${current.path}/`), isNull(pages.deletedAt))),
     ])
+    return deleted
   }
 
   /** Restore a trashed page. Descendants stay trashed and restore individually. */

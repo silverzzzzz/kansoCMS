@@ -123,12 +123,13 @@ export const media = new Hono<AppEnv>()
   )
   .delete('/:id', zValidator('param', idParamSchema, validationHook), async (c) => {
     const id = c.req.valid('param').id
+    const { filename } = await c.var.kanso.media.get(id)
     await c.var.kanso.media.delete(id)
     await logActivity(c, {
       action: 'delete',
       targetType: 'media',
       targetId: id,
-      summary: `メディア #${id} を削除`,
+      summary: `メディア「${filename}」を削除`,
     })
     return c.json({ ok: true })
   })

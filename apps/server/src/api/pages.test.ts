@@ -103,7 +103,7 @@ describe('pages revision API', () => {
 describe('pages trash API', () => {
   function trashSetup() {
     const list = vi.fn().mockResolvedValue({ items: [page], total: 1 })
-    const deletePage = vi.fn().mockResolvedValue(undefined)
+    const deletePage = vi.fn().mockResolvedValue({ title: 'About' })
     const restore = vi.fn().mockResolvedValue({ ...page, deletedAt: null })
     const kanso: Kanso = Object.assign(Object.create(null), {
       pages: { list, delete: deletePage, restore },
