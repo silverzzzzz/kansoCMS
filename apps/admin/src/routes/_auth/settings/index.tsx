@@ -46,6 +46,17 @@ function SettingsPage() {
   return (
     <div>
       <PageHeading title="設定" description="サイト情報と公開者情報を管理します。" />
+      <nav aria-label="設定の項目" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {SECTIONS.map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="underline underline-offset-4 hover:text-neutral-950"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
       <div inert={starterPending}>
         <SettingsForms key={formsKey} onPending={setSettingsPending} />
       </div>
@@ -78,6 +89,35 @@ function settingsErrors(error: unknown) {
   }
   return fields
 }
+
+const LOCALES: [string, string][] = [
+  ['ja', '日本語'],
+  ['en', 'English (英語)'],
+]
+
+/** IANA time zones the browser knows, Tokyo first; UTC is not always in the list. */
+function timeZones(): [string, string][] {
+  const zones = new Set(['Asia/Tokyo', 'UTC', ...Intl.supportedValuesOf('timeZone')])
+  return [...zones].map((zone) => [zone, zone === 'Asia/Tokyo' ? 'Asia/Tokyo (日本)' : zone])
+}
+
+/** Keep a stored value selectable even when it is not one of the offered options. */
+function withCurrent(options: [string, string][], current: string): [string, string][] {
+  return options.some(([value]) => value === current) || !current
+    ? options
+    : [[current, current], ...options]
+}
+
+/** The settings page's parts, for the list of links at the top. */
+const SECTIONS = [
+  ['settings-basic', '基本'],
+  ['settings-search', '検索エンジン'],
+  ['settings-code', 'コードの追加'],
+  ['settings-pages', '404 とメンテナンス'],
+  ['organization-settings-title', '組織'],
+  ['forms-settings-title', 'フォーム'],
+  ['starter-settings', 'サンプルサイト'],
+] as const
 
 function settingsErrorMessage(error: unknown) {
   if (!error) return
@@ -174,6 +214,12 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           label="サイト設定を保存"
           error={settingsErrorMessage(saveSite.error)}
         />
+        <h3
+          id="settings-basic"
+          className="scroll-mt-36 border-t border-neutral-200 pt-5 text-base font-semibold"
+        >
+          基本
+        </h3>
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
             label="サイト名"
@@ -184,24 +230,34 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
             required
             onChange={(event) => setSite({ ...site, title: event.target.value })}
           />
-          <TextField
+          <SelectField
             label="言語"
-            hint="公開サイトの文言は ja / en に対応しています (それ以外は英語)。"
+            hint="公開サイトのボタンや案内文の言語です。"
             error={siteErrors.locale}
             name="locale"
-            maxLength={35}
             value={site.locale}
-            required
             onChange={(event) => setSite({ ...site, locale: event.target.value })}
-          />
-          <TextField
+          >
+            {withCurrent(LOCALES, site.locale).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
             label="タイムゾーン"
+            hint="公開日時の表示と、予約公開の時刻に使います。"
             error={siteErrors.timezone}
             name="timezone"
             value={site.timezone}
-            required
             onChange={(event) => setSite({ ...site, timezone: event.target.value })}
-          />
+          >
+            {withCurrent(timeZones(), site.timezone).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
           <SelectField
             label="ホームの投稿タイプ"
             error={siteErrors.homePostTypeSlug}
@@ -269,6 +325,12 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
             全ページに &lt;link rel="icon"&gt; を出力します。正方形の PNG/ICO 画像を推奨します。
           </p>
         </div>
+        <h3
+          id="settings-search"
+          className="scroll-mt-36 border-t border-neutral-200 pt-5 text-base font-semibold"
+        >
+          検索エンジン
+        </h3>
         <TextField
           label="Google サイト検証"
           hint="Search Console の HTML タグ認証で使う content 値です (google-site-verification=... の ... 部分)。"
@@ -277,28 +339,6 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           maxLength={200}
           value={site.googleSiteVerification}
           onChange={(event) => setSite({ ...site, googleSiteVerification: event.target.value })}
-        />
-        <TextareaField
-          label="カスタム head"
-          hint="&lt;/head&gt; の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。"
-          error={siteErrors.headHtml}
-          name="headHtml"
-          maxLength={16000}
-          className={`${inputClass} font-mono text-xs`}
-          rows={6}
-          value={site.headHtml ?? ''}
-          onChange={(event) => setSite({ ...site, headHtml: event.target.value })}
-        />
-        <TextareaField
-          label="カスタム body 末尾"
-          hint="&lt;/body&gt; の直前にそのまま出力されます。"
-          error={siteErrors.bodyEndHtml}
-          name="bodyEndHtml"
-          maxLength={16000}
-          className={`${inputClass} font-mono text-xs`}
-          rows={6}
-          value={site.bodyEndHtml ?? ''}
-          onChange={(event) => setSite({ ...site, bodyEndHtml: event.target.value })}
         />
         <TextareaField
           label="robots.txt 追加ルール"
@@ -337,6 +377,40 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           準備中・ステージングサイト向け。全ページに noindex を出力し、サイトマップは空になります
           (robots.txt でのクロール拒否は行いません)。
         </p>
+        <h3
+          id="settings-code"
+          className="scroll-mt-36 border-t border-neutral-200 pt-5 text-base font-semibold"
+        >
+          コードの追加
+        </h3>
+        <TextareaField
+          label="カスタム head"
+          hint="&lt;/head&gt; の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。"
+          error={siteErrors.headHtml}
+          name="headHtml"
+          maxLength={16000}
+          className={`${inputClass} font-mono text-xs`}
+          rows={6}
+          value={site.headHtml ?? ''}
+          onChange={(event) => setSite({ ...site, headHtml: event.target.value })}
+        />
+        <TextareaField
+          label="カスタム body 末尾"
+          hint="&lt;/body&gt; の直前にそのまま出力されます。"
+          error={siteErrors.bodyEndHtml}
+          name="bodyEndHtml"
+          maxLength={16000}
+          className={`${inputClass} font-mono text-xs`}
+          rows={6}
+          value={site.bodyEndHtml ?? ''}
+          onChange={(event) => setSite({ ...site, bodyEndHtml: event.target.value })}
+        />
+        <h3
+          id="settings-pages"
+          className="scroll-mt-36 border-t border-neutral-200 pt-5 text-base font-semibold"
+        >
+          404 とメンテナンス
+        </h3>
         <SelectField
           label="カスタム 404 ページ"
           hint="存在しない URL へのアクセスで、標準メッセージの代わりにこのページの本文を表示します (ステータスは 404 のまま)。"
@@ -389,7 +463,7 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           void saveOrganization.submit()
         }}
       >
-        <h2 id="organization-settings-title" className="text-lg font-semibold">
+        <h2 id="organization-settings-title" className="scroll-mt-36 text-lg font-semibold">
           組織
         </h2>
         <SaveBar
@@ -455,7 +529,7 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
           void saveForms.submit()
         }}
       >
-        <h2 id="forms-settings-title" className="text-lg font-semibold">
+        <h2 id="forms-settings-title" className="scroll-mt-36 text-lg font-semibold">
           フォーム
         </h2>
         <SaveBar

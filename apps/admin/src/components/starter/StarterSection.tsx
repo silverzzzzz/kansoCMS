@@ -96,7 +96,9 @@ export function StarterSection({
 
   return (
     <section className="mt-8 space-y-5 border border-neutral-200 bg-white p-5">
-      <h2 className="text-lg font-semibold">サンプルサイト</h2>
+      <h2 id="starter-settings" className="scroll-mt-36 text-lg font-semibold">
+        サンプルサイト
+      </h2>
       {status.error && <Alert tone="error">状態を取得できませんでした。</Alert>}
 
       {last === 'install' && install.data && (
