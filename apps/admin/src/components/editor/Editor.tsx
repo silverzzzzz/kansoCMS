@@ -11,6 +11,7 @@ import { imageTransfers } from './image-transfer.ts'
 import { LinkSelection } from './link-selection.ts'
 import { RawHtml } from './RawHtml.ts'
 import { Toolbar } from './Toolbar.tsx'
+import { currentTextSelection } from './text-selection.ts'
 import './editor.css'
 
 const SizedImage = Image.extend({
@@ -98,6 +99,20 @@ export function Editor({
     content: content.content.length ? content : undefined,
     // The editable area is a textbox to assistive technology; it needs a name.
     editorProps: {
+      handleKeyDown(view, event) {
+        if (
+          event.key === 'Enter' &&
+          !event.isComposing &&
+          event.keyCode !== 229 &&
+          !view.composing
+        ) {
+          const selection = currentTextSelection(view)
+          if (!selection.eq(view.state.selection)) {
+            view.dispatch(view.state.tr.setSelection(selection))
+          }
+        }
+        return false
+      },
       attributes: {
         role: 'textbox',
         'aria-label': '本文',

@@ -1,6 +1,7 @@
-import { Plugin, PluginKey, type Selection, TextSelection } from '@tiptap/pm/state'
+import { Plugin, PluginKey, type Selection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { type Editor, Extension } from '@tiptap/react'
+import { currentTextSelection } from './text-selection.ts'
 
 export const linkSelection = new PluginKey<Selection | null>('link-selection')
 
@@ -35,22 +36,7 @@ export const LinkSelection = Extension.create({
 })
 
 export function selectLinkTarget(editor: Editor) {
-  const { view } = editor
-  let target = view.state.selection
-  const selection = view.dom.ownerDocument.getSelection()
-  // A keyboard shortcut can arrive before the browser fires selectionchange.
-  if (
-    view.hasFocus() &&
-    target instanceof TextSelection &&
-    selection?.anchorNode &&
-    selection.focusNode &&
-    view.dom.contains(selection.anchorNode) &&
-    view.dom.contains(selection.focusNode)
-  ) {
-    const anchor = view.posAtDOM(selection.anchorNode, selection.anchorOffset)
-    const head = view.posAtDOM(selection.focusNode, selection.focusOffset)
-    target = TextSelection.between(view.state.doc.resolve(anchor), view.state.doc.resolve(head))
-  }
+  const target = currentTextSelection(editor.view)
   const chain = editor.chain().command(({ tr }) => {
     tr.setSelection(target)
     return true

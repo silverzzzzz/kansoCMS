@@ -161,6 +161,27 @@ test('選択中のリンク編集とスラッシュ挿入は本文と選択を�
   await expect(body.getByLabel('HTML ソース')).toHaveValue('<p>追記</p>')
 })
 
+test('カーソルを末尾に移した直後の改行で、選択していた文字が消えない', async ({ page, api }) => {
+  const text = '末尾まで残る本文'
+  await editPage(page, api, {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  })
+  const body = page.getByRole('textbox', { name: '本文', exact: true })
+  await body.press('Control+End')
+  await body.press('Shift+Home')
+  await expect(page.getByRole('group', { name: '選択した文字の書式' })).toBeVisible()
+  // Move the native caret in the same event turn so selectionchange cannot precede Enter.
+  await body.evaluate((element) => {
+    element.addEventListener('keydown', () => document.getSelection()?.collapseToEnd(), {
+      capture: true,
+      once: true,
+    })
+  })
+  await body.press('Enter')
+  await expect(body.locator('p')).toHaveText([text, ''])
+})
+
 test('既存リンクの属性を引き継ぎ、新しいリンクの開き方を公開ページに反映する', async ({
   page,
   api,
@@ -203,6 +224,10 @@ test('既存リンクの属性を引き継ぎ、新しいリンクの開き方�
   await page.getByText('新しいタブで開く', { exact: true }).click()
   await expect(newTab).toBeChecked()
   await page.getByRole('button', { name: '適用', exact: true }).click()
+  await expect(body.getByRole('link', { name: '新しいリンク' })).toHaveAttribute(
+    'href',
+    'https://example.com/guide',
+  )
   await body.press('Control+End')
   await body.press('Enter')
   await body.press('Control+k')

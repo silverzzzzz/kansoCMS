@@ -4,6 +4,7 @@ import { Extension } from '@tiptap/react'
 import { errorMessage } from '../../api/errors.ts'
 import type { MediaItem } from '../../api/queries.ts'
 import { mediaFileError, uploadMediaFile } from '../../lib/upload-media.ts'
+import { currentTextSelection } from './text-selection.ts'
 
 export function imageContent(item: MediaItem) {
   return {
@@ -103,7 +104,8 @@ export function imageTransfers(
             handlePaste(view, event) {
               const files = Array.from(event.clipboardData?.files ?? [])
               if (!files.length) return false
-              void upload(view, files, view.state.selection.from, view.state.selection.to)
+              const { from, to } = currentTextSelection(view)
+              void upload(view, files, from, to)
               return true
             },
             handleDrop(view, event, _slice, moved) {
