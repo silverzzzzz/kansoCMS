@@ -22,7 +22,8 @@ async function renameNewestPasskey(page: Page, name: string): Promise<void> {
 
 async function removePasskey(page: Page, name: string): Promise<void> {
   const row = page.locator('tbody tr').filter({ hasText: name })
-  await row.getByRole('button', { name: '削除' }).click()
+  await row.getByRole('button', { name: /その他の操作/ }).click()
+  await row.getByRole('button', { name: '削除', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '削除', exact: true }).click()
   await expect(page.getByText(`パスキー「${name}」を削除しました。`)).toBeVisible()
   await expect(page.getByRole('cell', { name, exact: true })).toHaveCount(0)

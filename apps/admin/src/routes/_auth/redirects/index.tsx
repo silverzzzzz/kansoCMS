@@ -12,6 +12,7 @@ import { errorMessage, translateMessage } from '../../../api/errors.ts'
 import { notFoundPathsQuery, type RedirectItem, redirectsQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, Field, inputClass } from '../../../components/ui.tsx'
 import { formatDateTime } from '../../../lib/datetime.ts'
@@ -370,14 +371,10 @@ function RedirectsPage() {
                           >
                             編集
                           </Button>
-                          <Button
-                            type="button"
-                            size="small"
-                            variant="danger"
-                            onClick={() => setDeleting(redirect)}
-                          >
-                            削除
-                          </Button>
+                          <MoreActions
+                            label={`${redirect.fromPath} のその他の操作`}
+                            actions={[{ label: '削除', run: () => setDeleting(redirect) }]}
+                          />
                         </div>
                       </td>
                     </tr>

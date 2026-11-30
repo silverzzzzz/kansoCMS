@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { SaveBar } from '../../../components/editing/SaveBar.tsx'
 import { useEditorSave } from '../../../components/editing/useEditorSave.ts'
 import { SlugField, TextareaField } from '../../../components/fields.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { MediaField } from '../../../components/media/MediaField.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, inputClass } from '../../../components/ui.tsx'
@@ -207,16 +208,12 @@ function AccountPage() {
                       >
                         名前を変更
                       </Button>
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="danger"
-                        disabled={items.length <= 1}
-                        title={items.length <= 1 ? '最後のパスキーは削除できません' : undefined}
-                        onClick={() => setDeleting(item)}
-                      >
-                        削除
-                      </Button>
+                      {items.length > 1 && (
+                        <MoreActions
+                          label={`${item.name} のその他の操作`}
+                          actions={[{ label: '削除', run: () => setDeleting(item) }]}
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

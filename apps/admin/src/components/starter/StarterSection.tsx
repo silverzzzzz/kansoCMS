@@ -154,7 +154,7 @@ export function StarterSection({
             不要になったら削除できます。編集したページや記事、使用中の画像、送信のあるフォーム、記事を追加した投稿タイプは残ります。
           </p>
           <div className="flex justify-end border-t border-neutral-200 pt-5">
-            <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
+            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(true)}>
               サンプルを削除
             </Button>
           </div>

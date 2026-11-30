@@ -7,6 +7,7 @@ import { errorMessage } from '../../../api/errors.ts'
 import { pagesListQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, inputClass } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
@@ -198,14 +199,10 @@ function PagesPage() {
                       >
                         復元
                       </Button>
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="danger"
-                        onClick={() => setPurging(page)}
-                      >
-                        完全に削除
-                      </Button>
+                      <MoreActions
+                        label={`${page.title} のその他の操作`}
+                        actions={[{ label: '完全に削除', run: () => setPurging(page) }]}
+                      />
                     </div>
                   </td>
                 </tr>

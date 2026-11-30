@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from '../../../api/errors.ts'
 import { usersQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, Field, inputClass } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
@@ -299,18 +300,19 @@ function UsersPage() {
                       リンクを再発行
                     </Button>
                     {item.id !== me.id && (
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="danger"
-                        onClick={() => {
-                          setReassignTo('')
-                          clearErrors()
-                          setRemoving({ id: item.id, name: item.name })
-                        }}
-                      >
-                        削除
-                      </Button>
+                      <MoreActions
+                        label={`${item.name} のその他の操作`}
+                        actions={[
+                          {
+                            label: '削除',
+                            run: () => {
+                              setReassignTo('')
+                              clearErrors()
+                              setRemoving({ id: item.id, name: item.name })
+                            },
+                          },
+                        ]}
+                      />
                     )}
                   </div>
                 </td>

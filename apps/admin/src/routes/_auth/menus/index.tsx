@@ -6,8 +6,9 @@ import { errorMessage } from '../../../api/errors.ts'
 import { type MenuListItem, menusListQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
-import { Alert, Button, EmptyState } from '../../../components/ui.tsx'
+import { Alert, EmptyState } from '../../../components/ui.tsx'
 import { formatDateTime } from '../../../lib/datetime.ts'
 import { notify } from '../../../lib/notices.ts'
 
@@ -100,14 +101,10 @@ function MenusPage() {
                         >
                           編集
                         </Link>
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="danger"
-                          onClick={() => setDeleting(menu)}
-                        >
-                          削除
-                        </Button>
+                        <MoreActions
+                          label={`${menu.name} のその他の操作`}
+                          actions={[{ label: '削除', run: () => setDeleting(menu) }]}
+                        />
                       </div>
                     </td>
                   </tr>

@@ -7,6 +7,7 @@ import { errorMessage } from '../../../../../api/errors.ts'
 import { formQuery, submissionQuery } from '../../../../../api/queries.ts'
 import { unwrap } from '../../../../../api/request.ts'
 import { ConfirmDialog } from '../../../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../../../components/PageHeading.tsx'
 import { NotFoundPanel } from '../../../../../components/RouteStatus.tsx'
 import { Alert, Button } from '../../../../../components/ui.tsx'
@@ -125,9 +126,10 @@ function SubmissionPage() {
             >
               {item.readAt === null ? '既読にする' : '未読に戻す'}
             </Button>
-            <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>
-              削除
-            </Button>
+            <MoreActions
+              label="その他の操作"
+              actions={[{ label: '送信を削除', run: () => setConfirmOpen(true) }]}
+            />
           </>
         }
       />

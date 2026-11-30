@@ -1,6 +1,7 @@
 import { SECTION_FIELD_TYPES, type SectionField } from '@kanso/shared'
 import { useRef } from 'react'
 import { SelectField, TextField } from './fields.tsx'
+import { MoreActions } from './MoreActions.tsx'
 import { Button, Field, inputClass } from './ui.tsx'
 
 const smallButtonClass =
@@ -152,13 +153,10 @@ export function PostFieldsEditor({
                 >
                   ↓
                 </button>
-                <button
-                  type="button"
-                  className={`${smallButtonClass} text-red-700`}
-                  onClick={() => removeAt(index)}
-                >
-                  削除
-                </button>
+                <MoreActions
+                  label={`フィールド ${index + 1} のその他の操作`}
+                  actions={[{ label: 'フィールドを削除', run: () => removeAt(index) }]}
+                />
               </div>
               <TextField
                 label="説明（省略可）"

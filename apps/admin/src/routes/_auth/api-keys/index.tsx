@@ -7,6 +7,7 @@ import { errorMessage } from '../../../api/errors.ts'
 import { apiKeysQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, Field, inputClass } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
@@ -147,14 +148,12 @@ function ApiKeysPage() {
                 <td className="px-4 py-3 text-neutral-600">{formatDate(key.createdAt)}</td>
                 <td className="px-4 py-3 text-neutral-600">{formatDate(key.lastUsedAt)}</td>
                 <td className="px-4 py-3">
-                  <Button
-                    type="button"
-                    size="small"
-                    variant="danger"
-                    onClick={() => setDeleting({ id: key.id, name: key.name })}
-                  >
-                    失効
-                  </Button>
+                  <MoreActions
+                    label={`${key.name} のその他の操作`}
+                    actions={[
+                      { label: '失効', run: () => setDeleting({ id: key.id, name: key.name }) },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}

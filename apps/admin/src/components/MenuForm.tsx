@@ -4,6 +4,7 @@ import { fieldErrors } from '../api/errors.ts'
 import { SaveBar } from './editing/SaveBar.tsx'
 import { useEditorSave } from './editing/useEditorSave.ts'
 import { SlugField, TextField } from './fields.tsx'
+import { MoreActions } from './MoreActions.tsx'
 import { inputClass } from './ui.tsx'
 
 const smallButtonClass =
@@ -197,13 +198,10 @@ export function MenuForm({
                       >
                         + 子項目
                       </button>
-                      <button
-                        type="button"
-                        className={`${smallButtonClass} text-red-700`}
-                        onClick={() => removeItem(index)}
-                      >
-                        削除
-                      </button>
+                      <MoreActions
+                        label={`項目 ${index + 1} のその他の操作`}
+                        actions={[{ label: '項目を削除', run: () => removeItem(index) }]}
+                      />
                     </div>
                     {item.children.length > 0 && (
                       <ul className="mt-2 space-y-2 border-l-2 border-neutral-200 pl-4">
@@ -244,19 +242,20 @@ export function MenuForm({
                                   )
                                 }
                               />
-                              <button
-                                type="button"
-                                className={`${smallButtonClass} text-red-700`}
-                                onClick={() =>
-                                  updateChildren(
-                                    index,
-                                    item.children.filter((_, i) => i !== childIndex),
-                                    () => itemKey.children.splice(childIndex, 1),
-                                  )
-                                }
-                              >
-                                削除
-                              </button>
+                              <MoreActions
+                                label={`項目 ${index + 1}-${childIndex + 1} のその他の操作`}
+                                actions={[
+                                  {
+                                    label: '項目を削除',
+                                    run: () =>
+                                      updateChildren(
+                                        index,
+                                        item.children.filter((_, i) => i !== childIndex),
+                                        () => itemKey.children.splice(childIndex, 1),
+                                      ),
+                                  },
+                                ]}
+                              />
                             </li>
                           )
                         })}

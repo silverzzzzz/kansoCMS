@@ -8,9 +8,10 @@ import { unwrap } from '../../../../api/request.ts'
 import { ConfirmDialog } from '../../../../components/ConfirmDialog.tsx'
 import { useCreatedNotice } from '../../../../components/editing/created-notice.ts'
 import { FormEditor } from '../../../../components/forms/FormEditor.tsx'
+import { MoreActions } from '../../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../../components/PageHeading.tsx'
 import { NotFoundPanel } from '../../../../components/RouteStatus.tsx'
-import { Alert, Button } from '../../../../components/ui.tsx'
+import { Alert } from '../../../../components/ui.tsx'
 import { notify } from '../../../../lib/notices.ts'
 import { loadRecord, recordId } from '../../../../lib/route-records.ts'
 
@@ -60,9 +61,10 @@ function EditFormPage() {
             >
               送信一覧
             </Link>
-            <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>
-              削除
-            </Button>
+            <MoreActions
+              label="その他の操作"
+              actions={[{ label: 'フォームを削除', run: () => setConfirmOpen(true) }]}
+            />
           </>
         }
       />

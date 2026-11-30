@@ -7,6 +7,7 @@ import { type CategoryItem, categoriesQuery } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { flattenPageTree } from '../lib/page-tree.ts'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
+import { MoreActions } from './MoreActions.tsx'
 import { Alert, Button, Field, inputClass } from './ui.tsx'
 
 export function CategoryManager({ typeId }: { typeId: number }) {
@@ -194,14 +195,10 @@ export function CategoryManager({ typeId }: { typeId: number }) {
                   >
                     編集
                   </Button>
-                  <Button
-                    type="button"
-                    size="small"
-                    variant="danger"
-                    onClick={() => setDeleting(page)}
-                  >
-                    削除
-                  </Button>
+                  <MoreActions
+                    label={`${page.name} のその他の操作`}
+                    actions={[{ label: '削除', run: () => setDeleting(page) }]}
+                  />
                 </div>
               </div>
             )}

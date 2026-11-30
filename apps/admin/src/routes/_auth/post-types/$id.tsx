@@ -8,10 +8,11 @@ import { unwrap } from '../../../api/request.ts'
 import { CategoryManager } from '../../../components/CategoryManager.tsx'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
 import { useCreatedNotice } from '../../../components/editing/created-notice.ts'
+import { MoreActions } from '../../../components/MoreActions.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { PostTypeForm } from '../../../components/PostTypeForm.tsx'
 import { NotFoundPanel } from '../../../components/RouteStatus.tsx'
-import { Alert, Button } from '../../../components/ui.tsx'
+import { Alert } from '../../../components/ui.tsx'
 import { notify } from '../../../lib/notices.ts'
 import { loadRecord, recordId } from '../../../lib/route-records.ts'
 
@@ -47,9 +48,10 @@ function EditPostTypePage() {
       <PageHeading
         title="投稿タイプを編集"
         actions={
-          <Button type="button" variant="danger" onClick={() => setConfirmOpen(true)}>
-            削除
-          </Button>
+          <MoreActions
+            label="その他の操作"
+            actions={[{ label: '投稿タイプを削除', run: () => setConfirmOpen(true) }]}
+          />
         }
       />
       {remove.error && (
