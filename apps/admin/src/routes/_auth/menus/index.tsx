@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage } from '../../../api/errors.ts'
 import { type MenuListItem, menusListQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -47,9 +47,7 @@ function MenusPage() {
       />
       {error && (
         <div className="mt-6">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理できませんでした')}</Alert>
         </div>
       )}
       <div className="mt-6">

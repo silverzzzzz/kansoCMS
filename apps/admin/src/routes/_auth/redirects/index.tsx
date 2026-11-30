@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage, translateMessage } from '../../../api/errors.ts'
 import { notFoundPathsQuery, type RedirectItem, redirectsQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -118,9 +118,7 @@ function RedirectsPage() {
       />
       {error && (
         <div className="mt-6">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理できませんでした')}</Alert>
         </div>
       )}
       <form
@@ -232,7 +230,7 @@ function RedirectsPage() {
                 <ul className="mt-1 list-inside list-disc">
                   {importResult.errors.map((entry) => (
                     <li key={entry.line}>
-                      {entry.line} 行目: {entry.message}
+                      {entry.line} 行目: {translateMessage(entry.message)}
                     </li>
                   ))}
                 </ul>
@@ -448,9 +446,7 @@ function NotFoundPaths({ onRedirect }: { onRedirect: (path: string) => void }) {
       </div>
       {error && (
         <div className="mt-4">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理できませんでした')}</Alert>
         </div>
       )}
       <div className="mt-4">

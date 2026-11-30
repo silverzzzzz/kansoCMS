@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../../api/client.ts'
-import { ApiError } from '../../api/errors.ts'
+import { errorMessage } from '../../api/errors.ts'
 import { unwrap } from '../../api/request.ts'
 import { Alert, Button, inputClass } from '../ui.tsx'
 
@@ -20,7 +20,11 @@ export function ShareLinks({ kind, id }: { kind: 'page' | 'post'; id: number }) 
     queryKey: ['share-links', kind, id] as const,
     queryFn: () => unwrap(resource[':id']['share-links'].$get({ param })),
   })
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['share-links', kind, id] })
+  const invalidate = async () => {
+    // Without data yet, a refetch would join the first fetch, which may predate the change.
+    await queryClient.cancelQueries({ queryKey: ['share-links', kind, id] })
+    await queryClient.invalidateQueries({ queryKey: ['share-links', kind, id] })
+  }
 
   const issue = useMutation({
     mutationFn: () => unwrap(resource[':id']['share-links'].$post({ param })),
@@ -51,9 +55,7 @@ export function ShareLinks({ kind, id }: { kind: 'page' | 'post'; id: number }) 
       </p>
       {error && (
         <div className="mt-3">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理できませんでした')}</Alert>
         </div>
       )}
       {issuedUrl && (

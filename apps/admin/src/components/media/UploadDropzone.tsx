@@ -1,6 +1,7 @@
 import { MEDIA_MIME_TYPES } from '@kanso/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
+import { errorMessage } from '../../api/errors.ts'
 import type { MediaItem } from '../../api/queries.ts'
 import { mediaFileError, uploadMediaFile } from '../../lib/upload-media.ts'
 import { Alert, Button } from '../ui.tsx'
@@ -29,9 +30,7 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: (item: MediaItem) 
         successCount += 1
         onUploaded?.(item)
       } catch (error) {
-        messages.push(
-          `${file.name}: ${error instanceof Error ? error.message : 'アップロード失敗'}`,
-        )
+        messages.push(`${file.name}: ${errorMessage(error, 'アップロードできませんでした')}`)
       }
     }
     setProgress(null)

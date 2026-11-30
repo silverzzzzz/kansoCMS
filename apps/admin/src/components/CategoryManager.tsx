@@ -2,7 +2,7 @@ import { slugify } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
-import { ApiError } from '../api/errors.ts'
+import { errorMessage } from '../api/errors.ts'
 import { type CategoryItem, categoriesQuery } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { flattenPageTree } from '../lib/page-tree.ts'
@@ -77,9 +77,7 @@ export function CategoryManager({ typeId }: { typeId: number }) {
       <h2 className="text-lg font-semibold">カテゴリ管理</h2>
       {error && (
         <div className="mt-4">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : 'カテゴリを処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, 'カテゴリを処理できませんでした')}</Alert>
         </div>
       )}
       <form

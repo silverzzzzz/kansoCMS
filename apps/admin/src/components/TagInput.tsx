@@ -2,7 +2,7 @@ import { SLUG_PATTERN, slugify } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client.ts'
-import { ApiError } from '../api/errors.ts'
+import { ApiError, errorMessage } from '../api/errors.ts'
 import { type TagItem, tagsQuery } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { SlugField, TextField } from './fields.tsx'
@@ -177,11 +177,7 @@ export function TagInput({
       )}
       {createTag.error && !slugError && (
         <div className="mt-2">
-          <Alert tone="error">
-            {createTag.error instanceof ApiError
-              ? createTag.error.message
-              : 'タグを作成できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(createTag.error, 'タグを作成できませんでした')}</Alert>
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">

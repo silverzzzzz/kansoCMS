@@ -8,6 +8,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { isSignedOut } from '../../api/errors.ts'
+import { retryAfterSignIn } from '../../lib/session.ts'
 import { type BrowserDraft, useBrowserDraft } from './useBrowserDraft.ts'
 
 export type EditorSave = {
@@ -22,6 +24,8 @@ export type EditorSave = {
   hasDraft: boolean
   staleDraft: boolean
   unavailable: boolean
+  /** Unsaved edits are being copied to this browser's storage. */
+  backedUp: boolean
   restoreDraft: () => void
   dismissDraft: () => void
 }
@@ -176,11 +180,20 @@ export function useEditorSave<T>({
       }
     } catch (cause) {
       if (mounted.current) setError(cause)
+      // Signed out meanwhile: save again once the user signs in from the dialog.
+      if (isSignedOut(cause)) {
+        retryAfterSignIn(entry, () => {
+          if (mounted.current) void latestSubmit.current(overwrite)
+        })
+      }
     } finally {
       busy.current = false
       if (mounted.current) setPending(false)
     }
   }
+
+  const latestSubmit = useRef(submit)
+  latestSubmit.current = submit
 
   function discard() {
     baseline.current = live.current

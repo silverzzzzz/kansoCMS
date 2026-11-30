@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
+import { errorMessage, isConnectionError, isSignedOut } from '../../api/errors.ts'
 import { Button } from '../ui.tsx'
 import type { EditorSave } from './useEditorSave.ts'
 
@@ -6,9 +7,25 @@ type SaveBarState = Pick<EditorSave, 'formRef' | 'pending' | 'dirty' | 'saved' |
   Partial<
     Pick<
       EditorSave,
-      'canSubmit' | 'unavailable' | 'hasDraft' | 'staleDraft' | 'restoreDraft' | 'dismissDraft'
+      | 'canSubmit'
+      | 'unavailable'
+      | 'backedUp'
+      | 'hasDraft'
+      | 'staleDraft'
+      | 'restoreDraft'
+      | 'dismissDraft'
     >
   >
+
+function saveErrorMessage(error: unknown): string {
+  if (isConnectionError(error)) {
+    return 'サーバーに接続できません。接続が戻ったら、もう一度保存してください。'
+  }
+  if (isSignedOut(error)) {
+    return 'ログインの有効期限が切れました。ログインし直すと、続けて保存します。'
+  }
+  return errorMessage(error, '保存できませんでした。入力内容を確認して、もう一度保存してください。')
+}
 
 /** Place directly inside the form so its sticky boundary includes the whole editor. */
 export function SaveBar({
@@ -58,9 +75,12 @@ export function SaveBar({
     }
   }, [formRef, save.error])
 
-  const message =
-    error ||
-    (save.error ? '保存できませんでした。入力内容を確認して、もう一度保存してください。' : null)
+  const message = error || (save.error ? saveErrorMessage(save.error) : null)
+  const keptHere =
+    !!save.error &&
+    save.dirty &&
+    !!save.backedUp &&
+    (isConnectionError(save.error) || isSignedOut(save.error))
   let status = ''
   if (save.pending) status = '保存中…'
   else if (save.dirty) status = '未保存の変更があります'
@@ -86,6 +106,7 @@ export function SaveBar({
       {message && (
         <div ref={alert} role="alert" tabIndex={-1} className="mt-1 py-1 text-sm text-red-800">
           {message}
+          {keptHere && ' 入力内容はこの端末にも一時保存されています。'}
         </div>
       )}
       {save.unavailable && (

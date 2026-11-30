@@ -10,6 +10,7 @@ import {
   passkeyErrorMessage,
   passkeysSupported,
 } from '../lib/passkey.ts'
+import { clearSignedOut } from '../lib/session.ts'
 
 type PasskeyLinkSearch = { token?: string }
 
@@ -52,6 +53,7 @@ function PasskeyLinkPage() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(meQueryOptions.queryKey, data.user)
+      clearSignedOut()
       await navigate({ to: '/account' })
     },
     onError: () => void link.refetch(),

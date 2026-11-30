@@ -5,6 +5,7 @@ import { meQueryOptions, setupStatusQueryOptions } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { BrandLogo } from '../components/BrandLogo.tsx'
 import { getPasskey, passkeyErrorMessage, passkeysSupported } from '../lib/passkey.ts'
+import { clearSignedOut } from '../lib/session.ts'
 import { safeAdminRedirect } from '../routing.ts'
 
 type LoginSearch = {
@@ -35,6 +36,7 @@ function LoginPage() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(meQueryOptions.queryKey, data.user)
+      clearSignedOut()
       await navigate({ href: safeAdminRedirect(redirectTo) })
     },
   })

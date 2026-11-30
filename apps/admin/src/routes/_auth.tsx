@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
-import { ApiError } from '../api/errors.ts'
+import { ApiError, errorMessage } from '../api/errors.ts'
 import { meQueryOptions, setupStatusQueryOptions } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { AdminErrorPage } from '../components/AdminErrorPage.tsx'
@@ -11,6 +11,7 @@ import { BrandLogo } from '../components/BrandLogo.tsx'
 import { confirmEditorLeave } from '../components/editing/useEditorSave.ts'
 import { MobileNavigation } from '../components/MobileNavigation.tsx'
 import { AdminShell } from '../components/RouteStatus.tsx'
+import { SessionExpiredDialog } from '../components/SessionExpiredDialog.tsx'
 import { toAdminHref } from '../routing.ts'
 
 const SIDEBAR_STORAGE_KEY = 'kanso:sidebar-collapsed'
@@ -66,7 +67,9 @@ function AuthLayout() {
       await navigate({ to: '/login', ignoreBlocker: true })
     },
   })
-  const logoutError = logout.error instanceof ApiError ? logout.error.message : null
+  const logoutError = logout.error
+    ? errorMessage(logout.error, 'ログアウトできませんでした。')
+    : null
 
   return (
     <div className="min-h-dvh bg-neutral-100 text-neutral-950">
@@ -140,6 +143,7 @@ function AuthLayout() {
             <Outlet />
           </AdminShell.Provider>
         </main>
+        <SessionExpiredDialog userId={user.id} />
       </div>
     </div>
   )

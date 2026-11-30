@@ -14,6 +14,7 @@ import {
   passkeyErrorMessage,
   passkeysSupported,
 } from '../lib/passkey.ts'
+import { clearSignedOut } from '../lib/session.ts'
 import { setupTokenHeaders, tokenFromHash } from '../lib/setup-token.ts'
 
 type SetupInput = {
@@ -69,6 +70,7 @@ function SetupPage() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(meQueryOptions.queryKey, data.user)
+      clearSignedOut()
       queryClient.setQueryData(setupStatusQueryOptions.queryKey, { needed: false, token: 'off' })
       if (data.starter && !data.starter.installed) {
         setStarterError(data.starter.error ?? '原因不明のエラー')

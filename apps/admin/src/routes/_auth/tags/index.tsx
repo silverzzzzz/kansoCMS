@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage, fieldErrors } from '../../../api/errors.ts'
 import { type TagItem, tagsQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -62,16 +62,17 @@ function TagsPage() {
       await invalidate()
     },
   })
-  const error = create.error ?? update.error ?? remove.error ?? tags.error
+  // A taken slug belongs next to the slug field; anything else goes in the alert.
+  const createErrors = fieldErrors(create.error)
+  const error =
+    (createErrors.slug ? null : create.error) ?? update.error ?? remove.error ?? tags.error
 
   return (
     <div>
       <PageHeading title="タグ" description="投稿に付ける横断的な分類を管理します。" />
       {error && (
         <div className="mt-6">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理できませんでした')}</Alert>
         </div>
       )}
       <form
@@ -114,7 +115,7 @@ function TagsPage() {
             }}
           />
         </Field>
-        <Field label="スラッグ">
+        <Field label="スラッグ" error={createErrors.slug}>
           <input
             className={inputClass}
             value={slug}

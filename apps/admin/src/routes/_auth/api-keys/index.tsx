@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage } from '../../../api/errors.ts'
 import { apiKeysQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -85,9 +85,7 @@ function ApiKeysPage() {
       {(create.error || remove.error) && (
         <div className="mt-6">
           <Alert tone="error">
-            {(create.error ?? remove.error) instanceof ApiError
-              ? (create.error ?? remove.error)?.message
-              : '処理できませんでした'}
+            {errorMessage(create.error ?? remove.error, '処理できませんでした')}
           </Alert>
         </div>
       )}

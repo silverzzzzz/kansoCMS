@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../../api/client.ts'
-import { ApiError } from '../../../../api/errors.ts'
+import { errorMessage } from '../../../../api/errors.ts'
 import { formQuery, formsListQuery } from '../../../../api/queries.ts'
 import { unwrap } from '../../../../api/request.ts'
 import { ConfirmDialog } from '../../../../components/ConfirmDialog.tsx'
@@ -66,9 +66,7 @@ function EditFormPage() {
       />
       {remove.error && (
         <div className="mt-6">
-          <Alert tone="error">
-            {remove.error instanceof ApiError ? remove.error.message : '削除できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(remove.error, '削除できませんでした')}</Alert>
         </div>
       )}
       <FormEditor

@@ -4,7 +4,7 @@ import type {
   PasskeyRequestOptions,
   RegistrationCredential,
 } from '@kanso/shared'
-import { ApiError } from '../api/errors.ts'
+import { ApiError, errorMessage } from '../api/errors.ts'
 
 export function toBase64Url(value: ArrayBuffer | ArrayBufferView): string {
   const bytes =
@@ -143,7 +143,7 @@ export function passkeyErrorMessage(error: unknown): string {
     }
     if (/up to/i.test(error.message)) return '登録できるパスキーは 10 個までです。'
     if (error.status === 401) return 'パスキーを確認できませんでした。もう一度お試しください。'
-    return error.message
+    return errorMessage(error)
   }
   if (error instanceof Error) {
     switch (error.name) {

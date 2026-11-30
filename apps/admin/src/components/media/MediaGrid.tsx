@@ -2,7 +2,7 @@ import { canSuggestAlt, mediaVariantUrl } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { api } from '../../api/client.ts'
-import { ApiError } from '../../api/errors.ts'
+import { errorMessage } from '../../api/errors.ts'
 import { type MediaItem, mediaListQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
 import { suggestAlt } from '../../lib/ai.ts'
@@ -94,13 +94,7 @@ export function MediaGrid({ onSelect }: { onSelect?: (item: MediaItem) => void }
       </form>
       {error && (
         <div className="mb-4">
-          <Alert tone="error">
-            {error instanceof ApiError
-              ? error.message
-              : error === optimize.error
-                ? error.message
-                : '処理に失敗しました'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, '処理に失敗しました')}</Alert>
         </div>
       )}
       {!onSelect && pending.length > 0 && (

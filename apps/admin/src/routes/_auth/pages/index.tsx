@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage } from '../../../api/errors.ts'
 import { pagesListQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -114,9 +114,7 @@ function PagesPage() {
       )}
       {mutationError && (
         <div className="mt-4">
-          <Alert tone="error">
-            {mutationError instanceof ApiError ? mutationError.message : '処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(mutationError, '処理できませんでした')}</Alert>
         </div>
       )}
       <form

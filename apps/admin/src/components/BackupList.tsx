@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client.ts'
-import { ApiError } from '../api/errors.ts'
+import { errorMessage } from '../api/errors.ts'
 import { unwrap } from '../api/request.ts'
 import { formatDateTime } from '../lib/datetime.ts'
 import { Alert, Button, EmptyState } from './ui.tsx'
@@ -42,9 +42,7 @@ export function BackupList() {
       <p className="mt-1 text-sm text-neutral-600">{DESCRIPTION}</p>
       {error && (
         <div className="mt-4">
-          <Alert tone="error">
-            {error instanceof ApiError ? error.message : 'バックアップを処理できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(error, 'バックアップを処理できませんでした')}</Alert>
         </div>
       )}
       <div className="mt-4">

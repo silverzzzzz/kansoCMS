@@ -2,7 +2,7 @@ import type { StarterCounts, StarterKeptReason } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../../api/client.ts'
-import { ApiError } from '../../api/errors.ts'
+import { errorMessage } from '../../api/errors.ts'
 import { starterQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
@@ -39,10 +39,6 @@ export function formatStarterCounts(counts: StarterCounts): string {
     .filter((key) => counts[key] > 0)
     .map((key) => `${countLabels[key]} ${counts[key]}`)
   return parts.length > 0 ? parts.join('・') : 'なし'
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback
 }
 
 /**

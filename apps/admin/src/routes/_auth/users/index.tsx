@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { ApiError, errorMessage } from '../../../api/errors.ts'
 import { usersQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { ConfirmDialog } from '../../../components/ConfirmDialog.tsx'
@@ -33,16 +33,11 @@ function linkUrl(token: string): string {
   return new URL(path, window.location.origin).toString()
 }
 
-function errorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return '処理できませんでした'
-  if (error.status === 409) {
-    if (/email/i.test(error.message)) return 'このメールアドレスのユーザーはすでにいます'
-    if (/administrator/i.test(error.message)) {
-      return 'ログインできる管理者がほかにいないため、変更できません (招待中の管理者は、パスキーを登録するまで数に入りません)'
-    }
+function userErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409 && /administrator/i.test(error.message)) {
+    return 'ログインできる管理者がほかにいないため、変更できません (招待中の管理者は、パスキーを登録するまで数に入りません)'
   }
-  if (/own account/i.test(error.message)) return '自分自身は削除できません'
-  return error.message
+  return errorMessage(error)
 }
 
 function UsersPage() {
@@ -187,7 +182,7 @@ function UsersPage() {
       )}
       {error && (
         <div className="mt-6">
-          <Alert tone="error">{errorMessage(error)}</Alert>
+          <Alert tone="error">{userErrorMessage(error)}</Alert>
         </div>
       )}
 

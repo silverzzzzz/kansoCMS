@@ -74,7 +74,6 @@ export function ContentForm({
       />
     )
   } else if (firstError) summary = firstError
-  else if (save.error instanceof Error) summary = save.error.message
 
   return (
     <form

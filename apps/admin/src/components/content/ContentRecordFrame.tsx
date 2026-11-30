@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { api } from '../../api/client.ts'
-import { ApiError } from '../../api/errors.ts'
+import { errorMessage } from '../../api/errors.ts'
 import { pageRevisionsQuery, postRevisionsQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
 import { ConfirmDialog } from '../ConfirmDialog.tsx'
@@ -130,11 +130,7 @@ export function ContentRecordFrame({
           )
         }
       />
-      {error && (
-        <Alert tone="error">
-          {error instanceof ApiError ? error.message : '処理できませんでした。'}
-        </Alert>
-      )}
+      {error && <Alert tone="error">{errorMessage(error, '処理できませんでした。')}</Alert>}
       <div inert={busy}>{children}</div>
       {item && (
         <>

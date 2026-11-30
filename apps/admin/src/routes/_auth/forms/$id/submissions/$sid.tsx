@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../../../api/client.ts'
-import { ApiError } from '../../../../../api/errors.ts'
+import { errorMessage } from '../../../../../api/errors.ts'
 import { formQuery, submissionQuery } from '../../../../../api/queries.ts'
 import { unwrap } from '../../../../../api/request.ts'
 import { ConfirmDialog } from '../../../../../components/ConfirmDialog.tsx'
@@ -22,9 +22,11 @@ export const Route = createFileRoute('/_auth/forms/$id/submissions/$sid')({
   loader: async ({ context, params }) => {
     const id = recordId(params.id, 'form')
     const submissionId = recordId(params.sid, 'submission')
-    await loadRecord('form', () => context.queryClient.ensureQueryData(formQuery(id)))
     await loadRecord('submission', () =>
-      context.queryClient.ensureQueryData(submissionQuery(id, submissionId)),
+      Promise.all([
+        context.queryClient.ensureQueryData(formQuery(id)),
+        context.queryClient.ensureQueryData(submissionQuery(id, submissionId)),
+      ]),
     )
   },
   component: SubmissionPage,
@@ -111,9 +113,7 @@ function SubmissionPage() {
       {(changeRead.error || remove.error) && (
         <div className="mt-6">
           <Alert tone="error">
-            {(changeRead.error ?? remove.error) instanceof ApiError
-              ? (changeRead.error ?? remove.error)?.message
-              : '処理できませんでした'}
+            {errorMessage(changeRead.error ?? remove.error, '処理できませんでした')}
           </Alert>
         </div>
       )}

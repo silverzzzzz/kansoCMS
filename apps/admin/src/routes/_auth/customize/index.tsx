@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { ApiError, errorMessage, fieldErrors } from '../../../api/errors.ts'
 import {
   type PageItem,
   pageQuery,
@@ -40,6 +40,16 @@ export const Route = createFileRoute('/_auth/customize/')({
   },
   component: CustomizePage,
 })
+
+/** Which sections the server rejected, for the list under the save error. */
+function sectionIssues(error: unknown): string[] {
+  const issues = new Set<string>()
+  for (const [path, message] of Object.entries(fieldErrors(error))) {
+    const index = /^sections\.(\d+)/.exec(path)?.[1]
+    issues.add(index === undefined ? message : `${Number(index) + 1} 番目のセクション: ${message}`)
+  }
+  return [...issues]
+}
 
 function CustomizePage() {
   const search = Route.useSearch()
@@ -94,11 +104,7 @@ function CustomizePage() {
       />
       {detail.error ? (
         <div className="mt-8">
-          <Alert tone="error">
-            {detail.error instanceof ApiError
-              ? detail.error.message
-              : 'ページを読み込めませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(detail.error, 'ページを読み込めませんでした')}</Alert>
         </div>
       ) : detail.data?.item && catalog.data && !themeSettings.isLoading ? (
         <Editor
@@ -305,7 +311,7 @@ function Editor({
         label={tab === 'theme' ? 'テーマ設定を保存' : '保存'}
         error={
           tab === 'theme' ? (
-            saveThemeError?.message
+            saveThemeError && errorMessage(saveThemeError, 'テーマ設定を保存できませんでした。')
           ) : isStaleError(save.error) && save.variables ? (
             <div className="mb-4">
               <StaleSaveNotice
@@ -320,16 +326,12 @@ function Editor({
           ) : saveError ? (
             <div className="mb-4">
               <Alert tone="error">
-                保存できませんでした: {saveError.message}
-                {Array.isArray(saveError.details) && saveError.details.length > 0 && (
+                保存できませんでした。{errorMessage(saveError)}
+                {sectionIssues(saveError).length > 0 && (
                   <ul className="mt-1 list-disc pl-5">
-                    {(saveError.details as { path?: string; message?: string }[]).map(
-                      (detail, index) => (
-                        <li key={`${detail.path ?? index}`}>
-                          {detail.path}: {detail.message}
-                        </li>
-                      ),
-                    )}
+                    {sectionIssues(saveError).map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
                   </ul>
                 )}
               </Alert>

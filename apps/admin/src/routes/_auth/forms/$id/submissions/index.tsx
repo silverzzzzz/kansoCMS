@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { api } from '../../../../../api/client.ts'
-import { ApiError } from '../../../../../api/errors.ts'
+import { errorMessage } from '../../../../../api/errors.ts'
 import {
   formQuery,
   type SubmissionsListParams,
@@ -38,8 +38,12 @@ export const Route = createFileRoute('/_auth/forms/$id/submissions/')({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
     const id = recordId(params.id, 'form')
-    await loadRecord('form', () => context.queryClient.ensureQueryData(formQuery(id)))
-    await context.queryClient.ensureQueryData(submissionsListQuery(id, queryParams(deps)))
+    await loadRecord('form', () =>
+      Promise.all([
+        context.queryClient.ensureQueryData(formQuery(id)),
+        context.queryClient.ensureQueryData(submissionsListQuery(id, queryParams(deps))),
+      ]),
+    )
   },
   component: SubmissionsPage,
   notFoundComponent: NotFoundPanel,
@@ -109,11 +113,7 @@ function SubmissionsPage() {
       />
       {changeRead.error && (
         <div className="mt-6">
-          <Alert tone="error">
-            {changeRead.error instanceof ApiError
-              ? changeRead.error.message
-              : '状態を変更できませんでした'}
-          </Alert>
+          <Alert tone="error">{errorMessage(changeRead.error, '状態を変更できませんでした')}</Alert>
         </div>
       )}
       <div className="mt-6">

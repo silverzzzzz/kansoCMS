@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError } from '../../../api/errors.ts'
+import { errorMessage } from '../../../api/errors.ts'
 import { postTypeQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { CategoryManager } from '../../../components/CategoryManager.tsx'
@@ -51,9 +51,7 @@ function EditPostTypePage() {
         }
       />
       {remove.error && (
-        <Alert tone="error">
-          {remove.error instanceof ApiError ? remove.error.message : '削除できませんでした'}
-        </Alert>
+        <Alert tone="error">{errorMessage(remove.error, '削除できませんでした')}</Alert>
       )}
       <PostTypeForm
         categoryManager={<CategoryManager typeId={id} />}

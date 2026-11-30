@@ -176,6 +176,12 @@ export function errorMessage(
   return fallback
 }
 
+/** A server message (for example a CSV row problem) in Japanese, or a generic prompt. */
+export function translateMessage(message: string): string {
+  if (JAPANESE.test(message)) return message
+  return KNOWN_MESSAGES[message] ?? '形式が正しくありません。'
+}
+
 /**
  * Messages per form field (`details[].path`). Server validation text is
  * English, so a field gets a generic Japanese prompt unless the text is known.

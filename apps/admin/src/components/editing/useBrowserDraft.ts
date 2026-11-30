@@ -127,6 +127,8 @@ export function useBrowserDraft<T>(draft: BrowserDraft<T> | undefined, value: T,
   }
 
   return {
+    /** Unsaved edits are being copied to this browser's storage. */
+    backedUp: !!key && !unavailable,
     hasDraft: !!candidate,
     staleDraft,
     unavailable,

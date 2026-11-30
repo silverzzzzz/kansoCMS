@@ -1,6 +1,7 @@
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { Extension } from '@tiptap/react'
+import { errorMessage } from '../../api/errors.ts'
 import type { MediaItem } from '../../api/queries.ts'
 import { mediaFileError, uploadMediaFile } from '../../lib/upload-media.ts'
 
@@ -54,9 +55,7 @@ export function imageTransfers(
             try {
               images.push(imageContent(await uploadMediaFile(file)))
             } catch (error) {
-              errors.push(
-                `${file.name}: ${error instanceof Error ? error.message : 'アップロードできませんでした'}`,
-              )
+              errors.push(`${file.name}: ${errorMessage(error, 'アップロードできませんでした')}`)
             }
             if (view.isDestroyed || !view.dom.isConnected) break
           }

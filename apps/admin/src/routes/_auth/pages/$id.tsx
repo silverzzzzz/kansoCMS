@@ -10,11 +10,13 @@ export const Route = createFileRoute('/_auth/pages/$id')({
   remountDeps: ({ params }) => params.id,
   loader: async ({ context, params }) => {
     const id = recordId(params.id, 'page')
-    await loadRecord('page', () => context.queryClient.ensureQueryData(pageQuery(id)))
-    await Promise.all([
-      context.queryClient.ensureQueryData(pageRevisionsQuery(id)),
-      context.queryClient.ensureQueryData(pagesListQuery({ perPage: '100' })),
-    ])
+    await loadRecord('page', () =>
+      Promise.all([
+        context.queryClient.ensureQueryData(pageQuery(id)),
+        context.queryClient.ensureQueryData(pageRevisionsQuery(id)),
+        context.queryClient.ensureQueryData(pagesListQuery({ perPage: '100' })),
+      ]),
+    )
   },
   component: EditPage,
   notFoundComponent: NotFoundPanel,

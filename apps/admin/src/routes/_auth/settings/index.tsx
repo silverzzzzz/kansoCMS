@@ -3,7 +3,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-quer
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { api } from '../../../api/client.ts'
-import { ApiError, fieldErrors } from '../../../api/errors.ts'
+import { errorMessage, fieldErrors } from '../../../api/errors.ts'
 import { pagesListQuery, postTypesQuery, settingsQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
 import { SaveBar } from '../../../components/editing/SaveBar.tsx'
@@ -83,9 +83,7 @@ function settingsErrorMessage(error: unknown) {
   if (!error) return
   return Object.keys(fieldErrors(error)).length > 0
     ? '入力内容を確認してください。'
-    : error instanceof ApiError
-      ? error.message
-      : '設定を保存できませんでした。'
+    : errorMessage(error, '設定を保存できませんでした。')
 }
 
 function SettingsForms({ onPending }: { onPending: (pending: boolean) => void }) {

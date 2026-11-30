@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { api } from '../../api/client.ts'
-import { ApiError } from '../../api/errors.ts'
+import { ApiError, errorMessage } from '../../api/errors.ts'
 import { unwrap } from '../../api/request.ts'
 import { BackupList } from '../../components/BackupList.tsx'
 import { PageHeading } from '../../components/PageHeading.tsx'
@@ -73,7 +73,7 @@ function ToolsPage() {
         throw new ApiError(
           0,
           'validation',
-          `エクスポートファイルの形式が正しくありません (${issue?.path.join('.') ?? ''}: ${issue?.message ?? ''})`,
+          `エクスポートファイルの形式が正しくありません (${issue?.path.join('.') || '全体'})`,
         )
       }
       const parts = splitBundle(parsed.data)
@@ -104,7 +104,7 @@ function ToolsPage() {
       {error && (
         <div className="mt-6">
           <Alert tone="error">
-            {error instanceof ApiError ? error.message : '処理できませんでした'}
+            {errorMessage(error, '処理できませんでした')}
             {importBundle.error && report && (
               <span className="mt-1 block">
                 途中まで取り込み済みです。同じファイルでもう一度実行すると続きから取り込めます。
