@@ -120,7 +120,8 @@ Run everything from the repository root.
 ### Moving local content
 
 The user does this in the admin after setup: ツール → エクスポート locally, ツール → インポート
-in production. Content, menus, redirects and form definitions move (site settings optionally);
+in production. Content, menus, redirects, form definitions and calendar entries move (site
+settings optionally);
 image files, users, API keys and form submissions do not. Image references whose R2 key is
 missing in production are cleared and listed as warnings, so those images must be uploaded again.
 
@@ -183,7 +184,9 @@ release commit, never earlier.
    Japanese `summary` for the admin notice, and the flags `security`, `migrations` and
    `breaking`) and a `## vX.Y.Z` section at the top of `CHANGELOG.md`. The admin links to that
    heading, and `apps/server/src/release.test.ts` checks both files. `releases.json` holds at
-   most 100 entries: drop the oldest beyond that.
+   most 100 entries: drop the oldest beyond that. Changes made between releases collect under
+   `## 未リリース` at the top of `CHANGELOG.md`; the release commit turns that section into the
+   `## vX.Y.Z` one, with the date, and sets the flags from what it lists.
 3. Run the gates and `pnpm e2e`.
 4. Pushing publishes the release, so ask the user first. Then `git tag vX.Y.Z` on the release
    commit and `git push origin main vX.Y.Z`: `pnpm kanso:update` merges the tag named

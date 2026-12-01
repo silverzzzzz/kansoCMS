@@ -260,6 +260,7 @@ Phase 8〜10 で既存テーブルに足した列: `pages.deleted_at` / `posts.d
 | `GET /api/v1/export`, `POST /api/v1/import` | サイトの JSON エクスポート / インポート (§6)。エクスポートは `write` が必要。設定を含められるのは管理者セッションだけ | セッション or `x-api-key` (`write`) |
 | `GET/POST /api/v1/users`, `PATCH/DELETE /api/v1/users/:id`, `POST /api/v1/users/:id/link` | ユーザーの一覧・招待・権限変更・削除・登録リンクの再発行 | セッションの `admin` のみ |
 | `GET/PATCH /api/v1/auth/profile` | 自分の著者プロフィール (slug・紹介文・アバター) | セッションのみ |
+| `GET /api/v1/calendar`, `GET/POST /api/v1/calendar/entries`, `GET/PUT/DELETE /api/v1/calendar/entries/:id`, `PUT /api/v1/settings/calendar` | カレンダー (Phase 19)。`GET /calendar` は設定 (使うかどうか・週の始まり・曜日ごとの営業時間)、`entries` は `from`〜`to` (400 日まで) に重なる予定・休業日・特別な営業時間。日付と時刻はサイトのタイムゾーンの壁時計の文字列。設定の保存は管理者のみ | 読み取りは read、書き込みは write。設定の保存はセッションの `admin` のみ |
 | `GET /api/v1/updates`, `POST /api/v1/updates/check` | 動いているバージョンと、毎日の確認で見つかった新しいバージョン (`releases` は新しい順、`security` / `migrations` / `breaking` は全体を通した印、リンクはサーバーが組み立てる)。`check` は今すぐ確認する (直前の確認から 1 分以内は保存済みの結果を返す) | セッションの `admin` のみ |
 | `GET/POST/DELETE /api/v1/starter` | サンプルサイトの状態取得・投入 (201、投入済みは 409)・削除 (`{ removed, kept }`、未投入は 404) | セッションの `admin` のみ |
 | `POST /api/v1/public/forms/:slug/submissions` | Phase 2: Turnstile 検証 → D1 保存 → `ctx.waitUntil(email.send)` | 公開 (Turnstile) |
@@ -430,6 +431,7 @@ pnpm db:migrate                                             # 本番 D1 へ適�
 
 管理画面の保存操作、ブラウザ内の下書き復元、本文エディターと入力部品の仕様は [Phase 15 タスクボード](tasks/phase-15.md) にまとめている。
 本文の挿入メニュー、リンクの保存時の既定値、新規作成時のフォーカス、削除操作の配置は [Phase 16 タスクボード](tasks/phase-16.md) にまとめている。
+カレンダー (設定、予定と特別な日、管理画面、本文のブロック、エクスポート) の仕様は [Phase 19 タスクボード](tasks/phase-19.md) に、予約の計画は [Phase 20 タスクボード](tasks/phase-20.md) にまとめている。
 バージョン番号、リリースの一覧、更新の通知、`create-kanso` のコピー元の記録、新しいバージョンを取り込むコマンドの仕様は [Phase 18 タスクボード](tasks/phase-18.md) にまとめている。
 
 フォーム送信の CSV は `GET /api/v1/forms/:id/submissions/export.csv` から取得する。UTF-8
@@ -462,6 +464,7 @@ BOM 付き・CRLF 区切りで、古い順に最大 10,000 行を出力し、数
 - **上書き事故は「開いた版」との比較で防ぐ** (2026-11-20、Phase 13 T72)。固定ページ・投稿の `PATCH` は任意の `baseUpdatedAt` を受け取り、現在の `updated_at` (秒単位) と違えば 409 `stale`。編集ロックや同時編集はしない。比較は書き込み前の読み出しで行うので、2 つの保存が同じ瞬間に届いたときまでは防がない (人の操作では起きにくい)。管理画面は編集を始めたときの版を固定して送る (TanStack Query がフォーカス時に読み直しても基準は変わらない)。
 - **Node.js は 26 以上にする** (2026-11-22、ユーザー判断)。開発・テスト・ビルドに使う版で、本番の Worker (workerd) には関係しない。CI も 26 で回す。
 - **管理画面は `/_admin` に置き、検索結果に出さない** (2026-11-24、ユーザー判断)。パスは `packages/shared/src/admin-path.ts` の `ADMIN_PATH` で決め、Worker・管理画面のビルドとルーター・フォーム通知のリンク・予約スラッグが読む (`apps/server/public/_headers` は同じ値を書き、テストで一致を確かめる)。管理画面の HTML は `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を返す。robots.txt には管理画面のパスを書かない。noindex はクロールできるページでしか読まれず、書けば管理画面の場所を誰にでも知らせることになるため。旧パス `/admin` はリダイレクトせず 404 にし、予約スラッグには残す。
+- **カレンダーと予約はプラグインにせず本体に入れ、既定はオフにする** (2026-12-01、ユーザーと相談)。プラグインの仕組みは持たない方針のままで、Workers の無料プランでは実行時にコードを読み込めない。本体にあれば `pnpm kanso:update` で一緒に更新される。表は全サイトに作るが、設定で使うと決めるまで管理画面にも公開側にも出ない。
 - **更新は知らせるだけにし、実行は手元で行う** (2026-12-01、ユーザー判断)。バージョンは `releases.json` (リポジトリ直下、新しい順) に書き、Worker はそれを取り込んで自分の番号とする。新しいバージョンの有無は Worker が 1 日 1 回 GitHub の公開ファイルを読んで確かめ、管理者に通知する。管理画面から更新を実行する仕組みと、Worker が自分を書き換える仕組みは作らない (動いているプログラムを書き換えられる権限を Worker や管理画面に持たせないため)。サイトは `kanso-upstream.json` にコピー元のコミットを持ち、`pnpm kanso:update` がそこを起点に Git のマージで取り込む。
 
 タスク単位の細かい決定 (エディタの非制御化、スラッグ規則、purge 対象の詳細など) は [tasks/phase-1.md](tasks/phase-1.md) / [tasks/phase-2.md](tasks/phase-2.md) の各「決定」を参照。

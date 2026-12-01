@@ -20,7 +20,8 @@ A minimal, WordPress-shaped CMS that runs entirely on Cloudflare (Workers + D1 +
 - Author archives with editable profiles, related posts and an automatic table of contents on articles
 - Cookie-less analytics (daily D1 aggregation) and an activity log of every admin mutation
 - A daily Cron Trigger that empties trash older than 30 days and removes expired links and sessions
-- Full-site JSON export/import — content, menus, redirects and form definitions move between installs by slug in requests small enough for the Workers Free plan; media is referenced by key, not embedded
+- A calendar of events, closed days and opening hours, managed in the admin and placed in any page or post (optional, off until switched on)
+- Full-site JSON export/import — content, menus, redirects, form definitions and calendar entries move between installs by slug in requests small enough for the Workers Free plan; media is referenced by key, not embedded
 - One `wrangler deploy`, no servers, no Node runtime in production
 
 Design notes live in [docs/architecture.md](docs/architecture.md) and the per-task decisions in
@@ -86,7 +87,7 @@ submissions and post types you added posts to.
 An administrator adds people under **ユーザー**: name, email address and role. That creates the
 user and shows a registration link (valid for 7 days, single use) to hand over; the invitee opens
 it, creates a passkey and is signed in. No email is sent, so no mail service is needed. Editors
-work on content — pages, posts, media, forms, menus, redirects. Settings, users, API keys, the
+work on content — pages, posts, media, forms, menus, redirects, calendar entries. Settings, users, API keys, the
 sample site, raw HTML blocks and settings in an export/import are for administrators. The site
 always keeps an administrator who can sign in: the last one with a passkey can be neither
 demoted nor removed, and an invited administrator who has not registered yet does not count.
@@ -211,6 +212,23 @@ Set `UPDATE_REPOSITORY` to `""` to make no such request. A fork names its own re
 there. The version is shown to signed-in administrators only; `GET /api/v1/health` does not
 return it. Local development makes the request only when someone presses **今すぐ確認** or calls
 the scheduled handler by hand (which then skips the wait).
+
+### Calendar
+
+Optional and off by default: until an administrator ticks **設定 → カレンダー → カレンダーを使う**, the
+admin menu has no カレンダー and calendar blocks render nothing. The same section sets the first
+day of the week and the opening hours of each weekday (up to three ranges a day, or closed).
+Under **カレンダー** editors and administrators add events (all day or timed, one day or several,
+with a description and a link), closed days and days with other hours; unpublished entries stay
+in the admin. Dates and times are wall-clock values in the site's time zone (設定 → タイムゾーン).
+There are no repeating events: what repeats every week belongs in the weekly hours.
+
+Insert **カレンダー** from the editor's 挿入 menu to put a calendar into a page or post: a month
+table (today, closed days, hours and events, with this month's entries listed under it) or a list
+of the next 90 days. It is plain HTML without JavaScript; the month moves with `?calendar=YYYY-MM`
+links (12 months back and 24 ahead, `rel="nofollow"`), styled by `public/themes/base.css` in
+both themes. The entries are also in the API (`GET /api/v1/calendar/entries?from=&to=` with a
+read key) and in the export.
 
 ### Form notifications (email)
 
@@ -414,7 +432,8 @@ or posts.
   Copy the bucket with any S3-compatible tool (for example `rclone sync`) if you need an
   off-site copy. Deleting a media item in the admin deletes its R2 objects for good.
 - **Content as a file.** **ツール → エクスポート** gives a JSON file of the content, menus,
-  redirects and form definitions (optionally settings) that can be imported into any install.
+  redirects, form definitions and calendar entries (optionally settings) that can be imported
+  into any install.
   It is the way to move a site or keep a readable copy; it does not carry users, API keys, form
   submissions or files.
 - **Daily backups.** The daily run also writes that JSON, settings included, to the R2 bucket
