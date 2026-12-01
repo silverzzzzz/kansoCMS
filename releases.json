@@ -1,0 +1,12 @@
+{
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-01",
+      "summary": "最初のリリース。バージョン番号と、管理画面の更新通知が入りました。",
+      "security": false,
+      "migrations": false,
+      "breaking": false
+    }
+  ]
+}

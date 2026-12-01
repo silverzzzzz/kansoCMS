@@ -60,7 +60,8 @@ export const api = new Hono<AppEnv>()
   .use('*', authenticate)
   .get('/health', async (c) => {
     const site = await c.var.kanso.settings.site()
-    return c.json({ ok: true, site: site.title, version: '0.0.0' })
+    // No version here: anyone can call this, and a version number tells them which fixes a site lacks.
+    return c.json({ ok: true, site: site.title })
   })
   .route('/setup', setup)
   .route('/auth', auth)
