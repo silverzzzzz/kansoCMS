@@ -282,6 +282,17 @@ export const starterQuery = queryOptions({
   queryFn: getStarter,
 })
 
+/**
+ * The running version and what the daily update check found (administrators
+ * only). The server answers from its stored result, so asking is cheap; an
+ * hour of staleness keeps it to one request per visit.
+ */
+export const updatesQuery = queryOptions({
+  queryKey: ['updates'] as const,
+  queryFn: () => unwrap(api.updates.$get()),
+  staleTime: 60 * 60_000,
+})
+
 /** The signed-in user's own passkeys. */
 export const passkeysQuery = queryOptions({
   queryKey: ['auth', 'passkeys'] as const,

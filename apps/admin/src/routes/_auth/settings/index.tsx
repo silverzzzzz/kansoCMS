@@ -13,6 +13,7 @@ import { MediaField } from '../../../components/media/MediaField.tsx'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { StarterSection } from '../../../components/starter/StarterSection.tsx'
 import { Alert, inputClass } from '../../../components/ui.tsx'
+import { UpdatesSection } from '../../../components/updates/UpdatesSection.tsx'
 
 export const Route = createFileRoute('/_auth/settings/')({
   loader: async ({ context }) => {
@@ -68,6 +69,7 @@ function SettingsPage() {
         onPending={setStarterPending}
         onChanged={() => setFormsKey((key) => key + 1)}
       />
+      <UpdatesSection />
     </div>
   )
 }
@@ -117,6 +119,7 @@ const SECTIONS = [
   ['organization-settings-title', '組織'],
   ['forms-settings-title', 'フォーム'],
   ['starter-settings', 'サンプルサイト'],
+  ['updates-settings', '更新'],
 ] as const
 
 function settingsErrorMessage(error: unknown) {

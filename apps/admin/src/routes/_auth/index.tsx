@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts'
 import { pagesListQuery, postsListQuery, postTypesQuery, starterQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
 import { buttonClass } from '../../components/ui.tsx'
+import { UpdateNotice } from '../../components/updates/UpdateNotice.tsx'
 
 const shortDate = new Intl.DateTimeFormat('ja-JP', {
   month: 'numeric',
@@ -129,6 +130,8 @@ function DashboardPage() {
     <div className="flex flex-col gap-8">
       {/* For screen readers; the navigation shows sighted users which screen this is. */}
       <h1 className="sr-only">ダッシュボード</h1>
+
+      {isAdmin && <UpdateNotice />}
 
       {starter.data?.installed && (
         <section className="border border-neutral-200 bg-white p-5">
