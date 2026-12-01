@@ -23,6 +23,7 @@ export const IMPORT_REQUEST_LIMITS = {
   redirects: 500,
   menus: 100,
   forms: 100,
+  calendar: 500,
 } as const
 
 /** Caps on a whole export file (not on a single request). */
@@ -35,6 +36,7 @@ const EXPORT_FILE_LIMITS = {
   redirects: 5000,
   menus: 100,
   forms: 100,
+  calendar: 20000,
 } as const
 
 type BundleLimits = Record<keyof typeof IMPORT_REQUEST_LIMITS, number>
@@ -153,6 +155,24 @@ const exportedFormSchema = z.object({
   turnstile: z.boolean().default(false),
 })
 
+/**
+ * A calendar entry (Phase 19). Entries have no slug: the import recognises one
+ * that is already there by all of its values, and checks each with
+ * `calendarEntryInputSchema`.
+ */
+const exportedCalendarEntrySchema = z.object({
+  kind: z.string().max(20),
+  title: z.string().max(200).default(''),
+  description: z.string().max(4000).default(''),
+  startDate: z.string().max(20),
+  endDate: z.string().max(20),
+  allDay: z.boolean().default(true),
+  startTime: z.string().max(10).nullable().default(null),
+  endTime: z.string().max(10).nullable().default(null),
+  url: z.string().max(2000).nullable().default(null),
+  published: z.boolean().default(true),
+})
+
 function bundleSchema(limits: BundleLimits) {
   return z.object({
     version: z.literal(EXPORT_BUNDLE_VERSION),
@@ -173,6 +193,7 @@ function bundleSchema(limits: BundleLimits) {
     redirects: z.array(exportedRedirectSchema).max(limits.redirects).default([]),
     menus: z.array(exportedMenuSchema).max(limits.menus).default([]),
     forms: z.array(exportedFormSchema).max(limits.forms).default([]),
+    calendar: z.array(exportedCalendarEntrySchema).max(limits.calendar).default([]),
   })
 }
 
@@ -187,7 +208,13 @@ export type ExportedForm = z.infer<typeof exportedFormSchema>
 export type ExportBundle = z.infer<typeof exportBundleSchema>
 
 /** Settings keys a bundle may carry. Everything else stays with its site. */
-export const TRANSFERABLE_SETTINGS_KEYS = ['site', 'organization', 'forms', 'theme'] as const
+export const TRANSFERABLE_SETTINGS_KEYS = [
+  'site',
+  'organization',
+  'forms',
+  'theme',
+  'calendar',
+] as const
 
 export const exportQuerySchema = z.object({
   settings: z.enum(['1']).optional(),
@@ -236,7 +263,7 @@ function shallowFirst(pages: ExportBundle['pages']): ExportBundle['pages'] {
 /**
  * Cut an export file into import requests that each respect
  * `IMPORT_REQUEST_LIMITS`, in an order that keeps references resolvable:
- * post types, taxonomies, forms, menus and redirects first, then pages
+ * post types, taxonomies, forms, menus, redirects and calendar entries first, then pages
  * (parents before children), then posts, and settings last (they may point
  * at a page created earlier). A small file comes back as a single request.
  *
@@ -266,13 +293,21 @@ export function splitBundle(
     redirects: [],
     menus: [],
     forms: [],
+    calendar: [],
   })
 
   const parts: ExportBundle[] = []
   const tagChunks = chunks(bundle.tags, IMPORT_REQUEST_LIMITS.tags)
   const categoryChunks = chunks(parentsFirst(bundle.categories), IMPORT_REQUEST_LIMITS.categories)
   const redirectChunks = chunks(bundle.redirects, IMPORT_REQUEST_LIMITS.redirects)
-  const structureParts = Math.max(1, tagChunks.length, categoryChunks.length, redirectChunks.length)
+  const calendarChunks = chunks(bundle.calendar, IMPORT_REQUEST_LIMITS.calendar)
+  const structureParts = Math.max(
+    1,
+    tagChunks.length,
+    categoryChunks.length,
+    redirectChunks.length,
+    calendarChunks.length,
+  )
   for (let index = 0; index < structureParts; index += 1) {
     parts.push({
       ...empty(),
@@ -282,6 +317,7 @@ export function splitBundle(
       tags: tagChunks[index] ?? [],
       categories: categoryChunks[index] ?? [],
       redirects: redirectChunks[index] ?? [],
+      calendar: calendarChunks[index] ?? [],
     })
   }
   for (const pages of chunks(shallowFirst(bundle.pages), contentPerRequest)) {
@@ -302,7 +338,8 @@ export function splitBundle(
       part.posts.length +
       part.redirects.length +
       part.menus.length +
-      part.forms.length ===
+      part.forms.length +
+      part.calendar.length ===
       0
   const nonEmpty = parts.filter((part) => !isEmpty(part))
   return nonEmpty.length > 0 ? nonEmpty : [empty()]

@@ -1,4 +1,6 @@
 import {
+  calendarEntryInputSchema,
+  calendarSettingsSchema,
   createRedirectSchema,
   EXPORT_BUNDLE_VERSION,
   type ExportBundle,
@@ -14,11 +16,12 @@ import {
   TRANSFERABLE_SETTINGS_KEYS,
   themeSettingsSchema,
 } from '@kanso/shared'
-import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { EMPTY_DOCUMENT } from '../content/index.ts'
 import type { Db } from '../db/client.ts'
 import {
+  calendarEntries,
   categories,
   forms,
   media,
@@ -89,6 +92,7 @@ const SETTINGS_SCHEMAS: Record<string, z.ZodType> = {
   [SETTINGS_KEYS.organization]: organizationSettingsSchema,
   [SETTINGS_KEYS.forms]: formsSettingsSchema,
   [SETTINGS_KEYS.theme]: themeSettingsSchema,
+  [SETTINGS_KEYS.calendar]: calendarSettingsSchema,
 }
 const TRANSFERABLE = new Set<string>(TRANSFERABLE_SETTINGS_KEYS)
 
@@ -232,6 +236,7 @@ export function transferService(db: Db) {
       userRows,
       categoryLinks,
       tagLinks,
+      calendarRows,
     ] = await Promise.all([
       db.query.postTypes.findMany({ orderBy: [asc(postTypes.sortOrder), asc(postTypes.id)] }),
       db.query.categories.findMany(),
@@ -262,6 +267,9 @@ export function transferService(db: Db) {
         .select({ postId: postTags.postId, slug: tags.slug })
         .from(postTags)
         .innerJoin(tags, eq(tags.id, postTags.tagId)),
+      db.query.calendarEntries.findMany({
+        orderBy: [asc(calendarEntries.startDate), asc(calendarEntries.id)],
+      }),
     ])
 
     const typeById = new Map(typeRows.map((row) => [row.id, row]))
@@ -374,6 +382,7 @@ export function transferService(db: Db) {
         redirectUrl: row.redirectUrl,
         turnstile: row.turnstile,
       })),
+      calendar: calendarRows.map(calendarValues),
     }
 
     if (options.settings) {
@@ -501,6 +510,7 @@ export function transferService(db: Db) {
       redirectRows,
       menuRows,
       formRows,
+      calendarRows,
     ] = await Promise.all([
       db.query.postTypes.findMany(),
       bundle.tags.length > 0 || wantsPosts ? db.query.tags.findMany() : [],
@@ -515,6 +525,17 @@ export function transferService(db: Db) {
       bundle.redirects.length > 0 ? db.query.redirects.findMany() : [],
       bundle.menus.length > 0 ? db.query.menus.findMany() : [],
       bundle.forms.length > 0 ? db.query.forms.findMany() : [],
+      bundle.calendar.length > 0
+        ? db
+            .select()
+            .from(calendarEntries)
+            .where(
+              and(
+                lte(calendarEntries.startDate, maxOf(bundle.calendar.map((item) => item.endDate))),
+                gte(calendarEntries.endDate, minOf(bundle.calendar.map((item) => item.startDate))),
+              ),
+            )
+        : [],
     ])
 
     const mediaIdByKey = new Map(mediaRows.map((row) => [row.r2Key, row.id]))
@@ -1313,6 +1334,26 @@ export function transferService(db: Db) {
       }
     }
 
+    // ---------------------------------------------------------------- calendar
+    // Entries have no slug: one whose values all match is already here.
+    const knownEntries = new Set(calendarRows.map((row) => stableStringify(calendarValues(row))))
+    for (const [index, item] of bundle.calendar.entries()) {
+      const label = `calendar[${index}] (${item.startDate} ${item.title})`
+      const parsed = calendarEntryInputSchema.safeParse(item)
+      if (!parsed.success) {
+        skip(label, parsed.error.issues[0]?.message ?? 'invalid calendar entry')
+        continue
+      }
+      const key = stableStringify(parsed.data)
+      if (knownEntries.has(key)) {
+        report.skipped += 1
+        continue
+      }
+      knownEntries.add(key)
+      write(db.insert(calendarEntries).values(parsed.data), weigh(parsed.data))
+      report.created += 1
+    }
+
     await flush()
 
     // ---------------------------------------------------------------- settings
@@ -1332,6 +1373,30 @@ export function transferService(db: Db) {
   }
 
   return { export: exportBundle, import: importBundle }
+}
+
+/** The values of a calendar row as the bundle and the import compare them. */
+function calendarValues(row: typeof calendarEntries.$inferSelect) {
+  return {
+    kind: row.kind,
+    title: row.title,
+    description: row.description,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    allDay: row.allDay,
+    startTime: row.startTime,
+    endTime: row.endTime,
+    url: row.url,
+    published: row.published,
+  }
+}
+
+function minOf(values: string[]): string {
+  return values.reduce((least, value) => (value < least ? value : least))
+}
+
+function maxOf(values: string[]): string {
+  return values.reduce((most, value) => (value > most ? value : most))
 }
 
 function encodeSettingsValue(

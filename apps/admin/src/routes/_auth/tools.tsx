@@ -117,7 +117,7 @@ function ToolsPage() {
       <section className="mt-8 border border-neutral-200 bg-white p-5">
         <h2 className="text-lg font-semibold">エクスポート</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          投稿タイプ・カテゴリ・タグ・固定ページ・投稿・リダイレクト・メニュー・フォームの定義を
+          投稿タイプ・カテゴリ・タグ・固定ページ・投稿・リダイレクト・メニュー・フォームの定義・カレンダーの予定を
           JSON でダウンロードします。メディアの実ファイル (R2)
           とフォームの送信データは含まれません。
         </p>
