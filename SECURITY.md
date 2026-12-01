@@ -16,9 +16,11 @@ same code.
 
 ## Supported versions
 
-kansoCMS has no releases. Only the latest commit on `main` is supported, and fixes land there.
-A site created with `create-kanso` is a copy, so its owner brings a fix into the site and deploys
-again.
+Only the latest release is supported (`releases.json`, [CHANGELOG.md](CHANGELOG.md)). A fix is
+published as a new release marked as a security fix, and the admin of every site that has the
+update notice on (it is on by default) shows it to administrators, normally within a day. A site
+created with `create-kanso` is a copy: its owner takes the release in with `pnpm kanso:update`
+and deploys again.
 
 ## Scope
 
@@ -41,5 +43,5 @@ Out of scope:
 ## Response
 
 Reports are handled on a best-effort basis: there is no bug bounty and no guaranteed response
-time. Replies come in the report thread. Once a fix is on `main`, the advisory is published and
-credits the reporter unless they prefer otherwise.
+time. Replies come in the report thread. Once a release with the fix is out, the advisory is
+published and credits the reporter unless they prefer otherwise.

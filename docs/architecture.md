@@ -75,7 +75,8 @@ kansoCMS/
 │   │   │   ├── app.ts              # secureHeaders → kanso → /api/v1 → /media → /_admin → /* (site)
 │   │   │   ├── env.ts              # AppEnv (Bindings = worker-configuration.d.ts の Env, Variables = kanso/principal)
 │   │   │   ├── bindings.ts         # 任意の binding (Workers AI)。既定の Env には無い
-│   │   │   ├── scheduled.ts        # Cron Trigger: ゴミ箱の自動削除と期限切れデータの掃除
+│   │   │   ├── scheduled.ts        # Cron Trigger: ゴミ箱の自動削除と期限切れデータの掃除、バックアップ、更新の確認
+│   │   │   ├── release.ts / updates.ts  # このビルドのバージョン (releases.json) / 新しいバージョンの確認と保存
 │   │   │   ├── i18n.ts / secrets.ts / rate-limit.ts (公開エンドポイントのレート制限)
 │   │   │   ├── testing.ts          # テスト用: Worker 全体をメモリ上の D1 / R2 で動かす (createTestApp)
 │   │   │   ├── middleware/         # kanso (services 注入) / auth (session・API key・CSRF・role) / cache / pageviews / error
@@ -100,7 +101,7 @@ kansoCMS/
 │   │   ├── scripts/passkey-link.mjs   # `pnpm passkey:link` (パスキーの復旧リンクを D1 に発行)
 │   │   ├── scripts/setup-token.mjs    # `pnpm setup:token` (本番のセットアップ用トークンを secret に設定)
 │   │   ├── worker-configuration.d.ts  # `pnpm types` (wrangler types) 生成。手書き禁止
-│   │   ├── wrangler.jsonc          # DB (D1) / MEDIA (R2) / ASSETS / EMAIL / triggers.crons / vars.SITE_URL (AI はコメント)
+│   │   ├── wrangler.jsonc          # DB (D1) / MEDIA (R2) / ASSETS / EMAIL / triggers.crons / vars.UPDATE_REPOSITORY・SITE_URL (AI はコメント)
 │   │   ├── vite.config.ts          # @cloudflare/vite-plugin
 │   │   └── tsconfig.json           # jsxImportSource: "hono/jsx"
 │   │
@@ -259,6 +260,7 @@ Phase 8〜10 で既存テーブルに足した列: `pages.deleted_at` / `posts.d
 | `GET /api/v1/export`, `POST /api/v1/import` | サイトの JSON エクスポート / インポート (§6)。エクスポートは `write` が必要。設定を含められるのは管理者セッションだけ | セッション or `x-api-key` (`write`) |
 | `GET/POST /api/v1/users`, `PATCH/DELETE /api/v1/users/:id`, `POST /api/v1/users/:id/link` | ユーザーの一覧・招待・権限変更・削除・登録リンクの再発行 | セッションの `admin` のみ |
 | `GET/PATCH /api/v1/auth/profile` | 自分の著者プロフィール (slug・紹介文・アバター) | セッションのみ |
+| `GET /api/v1/updates`, `POST /api/v1/updates/check` | 動いているバージョンと、毎日の確認で見つかった新しいバージョン (`releases` は新しい順、`security` / `migrations` / `breaking` は全体を通した印、リンクはサーバーが組み立てる)。`check` は今すぐ確認する (直前の確認から 1 分以内は保存済みの結果を返す) | セッションの `admin` のみ |
 | `GET/POST/DELETE /api/v1/starter` | サンプルサイトの状態取得・投入 (201、投入済みは 409)・削除 (`{ removed, kept }`、未投入は 404) | セッションの `admin` のみ |
 | `POST /api/v1/public/forms/:slug/submissions` | Phase 2: Turnstile 検証 → D1 保存 → `ctx.waitUntil(email.send)` | 公開 (Turnstile) |
 | `GET /_admin/*` | Static Assets が先に解決。未ヒットは Worker が `/_admin/index.html` を返す。どちらも `X-Robots-Tag: noindex` | SPA 自体は公開、API で守る |
@@ -320,6 +322,7 @@ URL 解決順序は **ページ → 投稿タイプ → リダイレクト** (�
 - 削除は `deleted_at` を入れるだけ。公開側のクエリ (`publishedNow()` / `postsPublishedNow()`) が `deleted_at IS NULL` を含むので、SSR・サイトマップ・フィード・検索は個別対応なしでゴミ箱を無視する。完全削除は `?force=true` のときだけ。
 - 1 日 1 回の Cron Trigger (`triggers.crons`、UTC 18:00 = 日本時間 3:00) が `scheduled` ハンドラを呼ぶ。1 つの `db.batch()` で、30 日を過ぎたゴミ箱の行 (リビジョンと共有リンクごと)、期限切れの共有リンク・セッション・登録リンク・認証チャレンジ、400 日より古いアクセス解析の行、1 日たったレート制限の行、30 日見かけない (または 1,000 件を超えた) 404 のパスを消す。ゴミ箱から消したときだけ操作ログに 1 行残す。
 - 定期処理は掃除の後にバックアップを書く (Phase 13 T75、`apps/server/src/backups.ts`)。エクスポートと同じ JSON を設定込みで R2 の `backups/kanso-YYYYMMDD-HHMMSS.json` (UTC) に保存し、新しい 7 件を残す。`/media/*` は `media/` のキーしか返さないので公開されない。管理者だけが `GET/POST /api/v1/backups` と `GET /api/v1/backups/:name` で一覧・今すぐ作成・ダウンロードでき、戻すときは既存のインポートを使う。掃除とバックアップは別々に `try` し、片方の失敗はログに出してもう片方を止めない。1 回のバックアップの D1 往復は 13 (実測)。
+- 定期処理の最後に、新しいバージョンが出ているかを確かめる (Phase 18、`apps/server/src/updates.ts`)。`vars.UPDATE_REPOSITORY` の GitHub リポジトリの `releases.json` を読み、今より新しい分を `settings` の `updates` に保存する。空なら通信しない。どのサイトも同じ時刻に動くので 0〜5 分のあいだで無作為に待ってから読み、そのため `scheduled` は処理の終わりを待つ (Cron Trigger の実行は 15 分まで)。送るのは公開ファイルへの GET 1 回で、サイトの情報は付けない (Cloudflare が `CF-Worker` ヘッダーでゾーン名を付ける)。応答は 64 KB まで・リダイレクトなし・形式の合う項目だけを使い、失敗時は前回の結果を残す。管理者だけが `GET /api/v1/updates` で結果を読み、ダッシュボードの通知と「設定」の「更新」に出る。D1 の往復は成功時 1、失敗時 2。
 
 ### エクスポート / インポート (Phase 10, 11)
 
@@ -380,6 +383,8 @@ URL 解決順序は **ページ → 投稿タイプ → リダイレクト** (�
 `node packages/create-kanso/bin/create-kanso.mjs ../my-site --yes --from .` で試せる。
 GitHub の `main` (`--ref` で変更可能) からリポジトリ全体を取得し、`docs/tasks/` だけを除外する。
 Worker / D1 / R2 名と `SITE_URL`、migration コマンド、root 名と README を自分のサイト用に変更する。
+コピー元 (リポジトリ・コミット・バージョン) は `kanso-upstream.json` に書き、あとのバージョンは
+`pnpm kanso:update` がそのコミットを起点にマージする (`packages/create-kanso/src/update.js`)。
 `--from <dir|.tar.gz>` はオフライン用。CLI は Git の初期化だけを行い、Cloudflare のリソース作成や
 依存インストールは実行しない。以下は元の checkout の名前での手順で、生成後は CLI に表示された名前を使う。
 
@@ -425,6 +430,7 @@ pnpm db:migrate                                             # 本番 D1 へ適�
 
 管理画面の保存操作、ブラウザ内の下書き復元、本文エディターと入力部品の仕様は [Phase 15 タスクボード](tasks/phase-15.md) にまとめている。
 本文の挿入メニュー、リンクの保存時の既定値、新規作成時のフォーカス、削除操作の配置は [Phase 16 タスクボード](tasks/phase-16.md) にまとめている。
+バージョン番号、リリースの一覧、更新の通知、`create-kanso` のコピー元の記録、新しいバージョンを取り込むコマンドの仕様は [Phase 18 タスクボード](tasks/phase-18.md) にまとめている。
 
 フォーム送信の CSV は `GET /api/v1/forms/:id/submissions/export.csv` から取得する。UTF-8
 BOM 付き・CRLF 区切りで、古い順に最大 10,000 行を出力し、数式として解釈される値を
@@ -456,6 +462,7 @@ BOM 付き・CRLF 区切りで、古い順に最大 10,000 行を出力し、数
 - **上書き事故は「開いた版」との比較で防ぐ** (2026-11-20、Phase 13 T72)。固定ページ・投稿の `PATCH` は任意の `baseUpdatedAt` を受け取り、現在の `updated_at` (秒単位) と違えば 409 `stale`。編集ロックや同時編集はしない。比較は書き込み前の読み出しで行うので、2 つの保存が同じ瞬間に届いたときまでは防がない (人の操作では起きにくい)。管理画面は編集を始めたときの版を固定して送る (TanStack Query がフォーカス時に読み直しても基準は変わらない)。
 - **Node.js は 26 以上にする** (2026-11-22、ユーザー判断)。開発・テスト・ビルドに使う版で、本番の Worker (workerd) には関係しない。CI も 26 で回す。
 - **管理画面は `/_admin` に置き、検索結果に出さない** (2026-11-24、ユーザー判断)。パスは `packages/shared/src/admin-path.ts` の `ADMIN_PATH` で決め、Worker・管理画面のビルドとルーター・フォーム通知のリンク・予約スラッグが読む (`apps/server/public/_headers` は同じ値を書き、テストで一致を確かめる)。管理画面の HTML は `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を返す。robots.txt には管理画面のパスを書かない。noindex はクロールできるページでしか読まれず、書けば管理画面の場所を誰にでも知らせることになるため。旧パス `/admin` はリダイレクトせず 404 にし、予約スラッグには残す。
+- **更新は知らせるだけにし、実行は手元で行う** (2026-12-01、ユーザー判断)。バージョンは `releases.json` (リポジトリ直下、新しい順) に書き、Worker はそれを取り込んで自分の番号とする。新しいバージョンの有無は Worker が 1 日 1 回 GitHub の公開ファイルを読んで確かめ、管理者に通知する。管理画面から更新を実行する仕組みと、Worker が自分を書き換える仕組みは作らない (動いているプログラムを書き換えられる権限を Worker や管理画面に持たせないため)。サイトは `kanso-upstream.json` にコピー元のコミットを持ち、`pnpm kanso:update` がそこを起点に Git のマージで取り込む。
 
 タスク単位の細かい決定 (エディタの非制御化、スラッグ規則、purge 対象の詳細など) は [tasks/phase-1.md](tasks/phase-1.md) / [tasks/phase-2.md](tasks/phase-2.md) の各「決定」を参照。
 

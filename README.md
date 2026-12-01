@@ -183,8 +183,34 @@ GIFs (animation) and AVIF files are served as they are.
 run purges pages and posts that have been in the trash for 30 days, expired share links,
 sessions, registration links and sign-in challenges, pageview rows older than 400 days and
 rate-limit counters older than a day and missing-path counts not seen for 30 days — one D1
-batch — and then writes the daily backup (see Backups and recovery). Locally a Cron Trigger does not fire by itself; call it with
+batch — and then writes the daily backup (see Backups and recovery). Last, it looks for a newer
+kansoCMS release (see Update notice). Locally a Cron Trigger does not fire by itself; call it with
 `curl http://localhost:5173/cdn-cgi/handler/scheduled`.
+
+### Update notice
+
+kansoCMS has version numbers: `releases.json` lists the releases and
+[CHANGELOG.md](CHANGELOG.md) describes them. Once a day, as the last step of the scheduled run
+and after a random wait of up to five minutes, the Worker reads `releases.json` of the GitHub
+repository named in `vars.UPDATE_REPOSITORY` (`apps/server/wrangler.jsonc`) and remembers the
+releases newer than itself. Administrators then see a notice on the dashboard, and
+**設定 → 更新** shows the running version, the newer releases with links to the changelog, and a
+button to check now. Nothing is installed: taking a release in is a manual step
+(`pnpm kanso:update`, see Deploy).
+
+The check sends one request, `GET https://raw.githubusercontent.com/<owner>/<repository>/HEAD/releases.json`,
+with no cookie, no query string and nothing about the site or its visitors. Cloudflare adds a
+`CF-Worker` header with the name of the zone the Worker runs on to every request a Worker
+makes, and that cannot be turned off; this is why the list is read from GitHub and not from a
+server run by the kansoCMS maintainers. The reply is treated as untrusted: at most 64 KB, no
+redirects, and only a version, a date, a plain-text summary and three flags are kept per
+release, while links are built from the configured repository. A failed check keeps the
+previous result.
+
+Set `UPDATE_REPOSITORY` to `""` to make no such request. A fork names its own repository
+there. The version is shown to signed-in administrators only; `GET /api/v1/health` does not
+return it. Local development makes the request only when someone presses **今すぐ確認** or calls
+the scheduled handler by hand (which then skips the wait).
 
 ### Form notifications (email)
 
@@ -356,6 +382,14 @@ walkthrough — custom domains, the first administrator, moving local content, u
 passkeys — is in [docs/deploy.md](docs/deploy.md) (Japanese); AI agents follow
 [AGENTS.md](AGENTS.md).
 
+To move a site created with `create-kanso` to a later kansoCMS release, commit your work and run
+`pnpm kanso:update` (`--dry-run` shows what would change). It merges the release into the site
+as an ordinary Git merge, starting from the commit recorded in `kanso-upstream.json`, keeps the
+site's own `README.md`, and stops with a list of files when the site and the release changed
+the same lines. It does not install, migrate or deploy: afterwards run `pnpm install`, the four
+gates, `pnpm db:migrate` and `pnpm run deploy`. In a clone of this repository, `git pull` does
+the same job.
+
 The Workers Free plan is enough. Its limit of 50 D1 queries per request is what the write paths
 are built around — the sample-site install, the JSON import and the daily cleanup each run as a
 few batched statements, and tests pin their query counts. The deploy also registers the daily
@@ -408,6 +442,7 @@ or posts.
 | `pnpm db:migrate:local` / `pnpm db:migrate` | Apply migrations to local / remote D1 |
 | `pnpm passkey:link <email> [--remote] [--url <site>]` | Issue a one-time link that registers a new passkey (account recovery) |
 | `pnpm setup:token [--url <site>]` | Set a random `SETUP_TOKEN` secret on the deployed Worker and print the setup link |
+| `pnpm kanso:update [version] [--dry-run]` | Merge a kansoCMS release into a site created with `create-kanso` (no install, migration or deploy) |
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs the four gates and the Playwright E2E on every push to `main` and on pull requests.
 

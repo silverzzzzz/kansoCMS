@@ -129,9 +129,76 @@ missing in production are cleared and listed as warnings, so those images must b
 `pnpm install`, the gates, `pnpm db:migrate`, then `pnpm run deploy`. Apply migrations before
 deploying (only the very first deploy goes the other way round).
 
+### Taking in a new kansoCMS release
+
+For sites created with `create-kanso`. The admin shows a notice when a newer release exists
+(the dashboard, and 設定 → 更新); nothing updates by itself. In the site's repository, with
+everything committed:
+
+1. `pnpm kanso:update --dry-run` names the release and how much changed. `pnpm kanso:update`
+   (or `pnpm kanso:update <version>`) merges it. The command fetches kansoCMS from the
+   repository in `kanso-upstream.json` into `refs/kanso/*` (it adds no remote, branch or tag),
+   on its first run records the commit the site was copied from as a merge parent, and then
+   runs an ordinary `git merge`. The site's `README.md` is kept and `docs/tasks/` stays out. It
+   never installs, migrates or deploys.
+2. If it lists conflicts, the merge is left open. Resolve each listed file, `git add` it and
+   `git commit`; `git merge --abort` cancels. Do not settle a conflict by taking one side
+   wholesale: in `apps/server/wrangler.jsonc` and the `package.json` files the site's names,
+   `SITE_URL`, `routes` and `database_id` must survive, and so must what the release adds.
+3. Read the `CHANGELOG.md` sections between the old and the new version. DB の更新 means the
+   release has a migration; 要確認 means it needs the manual step its section describes.
+4. Continue with "Updating a deployment". `pnpm db:migrate` and `pnpm run deploy` act on
+   production: ask first, as always.
+
+A site without `kanso-upstream.json` (created before 0.1.0) needs
+`pnpm kanso:update --repository https://github.com/silverzzzzz/kansoCMS --base <commit>`, where
+`<commit>` is the kansoCMS commit it was copied from. If nobody knows it, compare the date of
+the site's first commit with the upstream history, and ask the user to confirm the choice
+before merging. In a clone of kansoCMS itself, use `git pull` instead.
+
+The update notice comes from a daily request of the Worker: it reads `releases.json` of the
+GitHub repository in `vars.UPDATE_REPOSITORY` (`apps/server/wrangler.jsonc`). Setting that
+value to `""` and deploying turns the request and the notice off; do that only when the user
+asks.
+
 ### Recovering access
 
 If another administrator exists, they issue a new link under ユーザー → リンクを再発行.
 Otherwise someone with access to the Cloudflare account runs
 `pnpm passkey:link <email> --remote --url https://<host>` (the link is valid for one hour and works
 once). Use the same command after moving to a new domain.
+
+## Releasing kansoCMS
+
+Only in the upstream repository (`silverzzzzz/kansoCMS`) or a fork that publishes its own
+releases; a site never does this.
+
+A release is a commit on the default branch plus a tag. Sites learn about it from
+`releases.json` on the default branch, so an entry there is the announcement: add it in the
+release commit, never earlier.
+
+1. Choose the version (`x.y.z`). Before 1.0.0, raise `y` for a feature or for anything that
+   needs a manual step, and `z` for fixes.
+2. In one commit, add the entry at the top of `releases.json` (`version`, `date`, a one-line
+   Japanese `summary` for the admin notice, and the flags `security`, `migrations` and
+   `breaking`) and a `## vX.Y.Z` section at the top of `CHANGELOG.md`. The admin links to that
+   heading, and `apps/server/src/release.test.ts` checks both files. `releases.json` holds at
+   most 100 entries: drop the oldest beyond that.
+3. Run the gates and `pnpm e2e`.
+4. Pushing publishes the release, so ask the user first. Then `git tag vX.Y.Z` on the release
+   commit and `git push origin main vX.Y.Z`: `pnpm kanso:update` merges the tag named
+   `vX.Y.Z`, so the tag and the entry have to reach GitHub together.
+
+What keeps a release from conflicting in every site:
+
+- `create-kanso` rewrites these lines in a new site: `name`, `database_name`, `bucket_name` and
+  `SITE_URL` in `apps/server/wrangler.jsonc`, the two `db:migrate` scripts in
+  `apps/server/package.json`, and `name` in the root `package.json`. A change to one of them,
+  or to a line directly above or below one, conflicts when a site merges the release. Add new
+  `vars` above the comment of `SITE_URL`, and leave `version` in the root `package.json` at
+  `0.0.0` (the version lives in `releases.json`).
+- A migration has to work while the previous release's code is still running: add tables and
+  columns, and do not rename or drop what that code reads. Sites migrate before they deploy,
+  and restoring a database to undo a migration also discards the content written since.
+- The site's `README.md` is its own and `docs/tasks/` is not copied, so changes there never
+  reach a site: put what a site owner must know into `CHANGELOG.md`.
