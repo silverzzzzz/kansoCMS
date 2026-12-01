@@ -60,6 +60,13 @@ scripts in `apps/server/package.json`, and the root package name, then replaces 
 JSONC comments and the local-only `preview_database_id` are preserved. Missing rewrite patterns produce
 warnings and a final list of files to edit manually. Other code identifiers stay unchanged.
 
+The CLI also writes `kanso-upstream.json`, the record of where the copy came from: the
+repository, the ref that was asked for, the commit (read from the archive's header, or from Git
+when `--from` is a checkout), whether that checkout had uncommitted changes, the kansoCMS version
+and the date. The commit is `null` when the source does not say which commit it is, such as a
+plain folder. Only GitHub URLs are recorded, without credentials; any other origin is recorded
+as the upstream repository.
+
 Git is initialized without a commit unless `--no-git` is given, Git is unavailable, or the target
 is already inside a repository. The CLI never runs pnpm, Wrangler or Cloudflare commands.
 

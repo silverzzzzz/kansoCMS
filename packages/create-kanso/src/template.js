@@ -1,6 +1,7 @@
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
-import { isTaskBoard, readTarGz, safePath } from './tar.js'
+import { isTaskBoard, readTemplateArchive, safePath } from './tar.js'
+import { checkoutSource } from './upstream.js'
 
 export const OWNER = 'silverzzzzz'
 export const REPO = 'kansoCMS'
@@ -106,10 +107,12 @@ export async function copyCheckout(source, target) {
   await visit(root)
 }
 
-/** @param {Buffer} tarball @param {string} target */
+/** @param {Buffer} tarball @param {string} target
+ * @returns {Promise<string | null>} The commit the archive was made from, when it says so. */
 export async function extractTemplate(tarball, target) {
   // Parse the complete archive before writing any entries.
-  for (const [path, contents] of readTarGz(tarball)) {
+  const { entries, commit } = readTemplateArchive(tarball)
+  for (const [path, contents] of entries) {
     const dest = await destination(target, path)
     if (contents === null) await mkdir(dest, { recursive: true })
     else {
@@ -117,6 +120,7 @@ export async function extractTemplate(tarball, target) {
       await writeFile(dest, contents)
     }
   }
+  return commit
 }
 
 /** @param {string} ref @param {typeof fetch} [fetcher] */
@@ -140,11 +144,20 @@ export async function downloadTemplate(ref, fetcher = fetch) {
   }
 }
 
-/** @param {string} target @param {{from?: string, ref: string}} options */
+/** Fills `target` and says where the files came from (recorded in the new site).
+ * @param {string} target @param {{from?: string, ref: string}} options
+ * @returns {Promise<import('./upstream.js').TemplateSource>} */
 export async function loadTemplate(target, options) {
-  if (options.from) {
-    const source = resolve(options.from)
-    if ((await lstat(source)).isDirectory()) await copyCheckout(source, target)
-    else await extractTemplate(await readFile(source), target)
-  } else await extractTemplate(await downloadTemplate(options.ref), target)
+  if (!options.from) {
+    const commit = await extractTemplate(await downloadTemplate(options.ref), target)
+    return { repository: UPSTREAM, ref: options.ref, commit, modified: false }
+  }
+  const source = resolve(options.from)
+  if ((await lstat(source)).isDirectory()) {
+    const origin = await checkoutSource(source, UPSTREAM)
+    await copyCheckout(source, target)
+    return origin
+  }
+  const commit = await extractTemplate(await readFile(source), target)
+  return { repository: UPSTREAM, ref: null, commit, modified: false }
 }

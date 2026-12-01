@@ -19,13 +19,24 @@ export function isTaskBoard(path) {
   return path === 'docs/tasks' || path.startsWith('docs/tasks/')
 }
 
+/** The commit id that `git archive` (and so GitHub's tarballs) writes as the
+ * comment of the pax global header: `52 comment=<40 hex digits>\n`.
+ * @param {Buffer} record */
+function paxCommit(record) {
+  const match = /(?:^|\n)\d+ comment=([0-9a-f]{40}|[0-9a-f]{64})\n/.exec(record.toString('latin1'))
+  return match?.[1] ?? null
+}
+
 /** Read plain ustar entries, skipping extension records and links.
  * @param {Buffer} compressed
- * @returns {Map<string, Buffer | null>} null denotes a directory. */
-export function readTarGz(compressed) {
+ * @returns {{entries: Map<string, Buffer | null>, commit: string | null}} A null entry denotes
+ * a directory; `commit` is the commit the archive was made from, when it says so. */
+export function readTemplateArchive(compressed) {
   const tar = gunzipSync(compressed)
   /** @type {Map<string, Buffer | null>} */
   const entries = new Map()
+  /** @type {string | null} */
+  let commit = null
   let offset = 0
   while (offset < tar.length) {
     if (offset + 512 > tar.length) throw new Error('Truncated tar header.')
@@ -44,6 +55,7 @@ export function readTarGz(compressed) {
     const next = dataStart + Math.ceil(size / 512) * 512
     if (!Number.isSafeInteger(next) || next > tar.length) throw new Error('Truncated tar entry.')
     const type = field(156, 1)
+    if (type === 'g') commit ??= paxCommit(tar.subarray(dataStart, dataStart + size))
     if (type === '0' || type === '' || type === '5') {
       const prefix = field(345, 155)
       const path = safePath(`${prefix ? `${prefix}/` : ''}${field(0, 100)}`)
@@ -54,5 +66,11 @@ export function readTarGz(compressed) {
     }
     offset = next
   }
-  return entries
+  return { entries, commit }
+}
+
+/** The entries of `readTemplateArchive`.
+ * @param {Buffer} compressed */
+export function readTarGz(compressed) {
+  return readTemplateArchive(compressed).entries
 }

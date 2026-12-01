@@ -11,6 +11,7 @@ import {
   rewriteWrangler,
 } from './rewrite.js'
 import { assertNoSymlinks, isMissing, loadTemplate, prepareTarget } from './template.js'
+import { RECORD_FILE, writeUpstreamRecord } from './upstream.js'
 
 /** @param {string} target */
 export function initGit(target) {
@@ -83,8 +84,11 @@ export async function main(argv) {
   const project = resolveOptions(options)
   const target = resolve(project.dir)
   await prepareTarget(target, project.force)
-  await loadTemplate(target, project)
+  const source = await loadTemplate(target, project)
   const manual = await rewriteProject(target, project)
+  const record = resolve(target, RECORD_FILE)
+  await assertNoSymlinks(record)
+  await writeUpstreamRecord(target, source)
   if (project.git) initGit(target)
   console.log(
     `Created ${project.name} in ${target}.\n\nNext steps:\ncd "${project.dir}"\n${nextSteps(project)}`,
