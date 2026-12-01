@@ -84,4 +84,6 @@ export const SETTINGS_KEYS = {
   cache: 'cache',
   theme: 'theme',
   starter: 'starter',
+  /** Result of the daily update check (`updateStateSchema`); never exported. */
+  updates: 'updates',
 } as const

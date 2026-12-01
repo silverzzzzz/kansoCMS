@@ -24,6 +24,7 @@ import { siteInfo } from './site.ts'
 import { starter } from './starter.ts'
 import { tags } from './tags.ts'
 import { transfer } from './transfer.ts'
+import { updates } from './updates.ts'
 import { users } from './users.ts'
 
 /**
@@ -53,6 +54,7 @@ const protectedApi = new Hono<AppEnv>()
   .route('/site', siteInfo)
   .route('/starter', starter)
   .route('/tags', tags)
+  .route('/updates', updates)
   .route('/users', users)
   .route('/', transfer)
 

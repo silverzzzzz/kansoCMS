@@ -10,7 +10,9 @@ const _bindingsMatchEnv: MutuallyAssignable<Bindings, Env> = true
 
 export default {
   fetch: app.fetch,
-  scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runDaily(env))
+  // Awaited, not handed to `waitUntil`: the update check waits a few minutes before it
+  // asks, and a Cron Trigger invocation may run for 15 minutes while its handler is pending.
+  async scheduled(_controller, env) {
+    await runDaily(env)
   },
 } satisfies ExportedHandler<Env>

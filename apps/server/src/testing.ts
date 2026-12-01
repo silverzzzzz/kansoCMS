@@ -20,6 +20,8 @@ export function createTestApp(bindings: Record<string, unknown> = {}) {
     ASSETS: { fetch: () => Promise.resolve(new Response('', { status: 404 })) },
     EMAIL: { send: vi.fn().mockResolvedValue(undefined) },
     SITE_URL: TEST_ORIGIN,
+    // Off, so that no test reaches GitHub by accident; update tests pass a repository.
+    UPDATE_REPOSITORY: '',
     ...bindings,
   } as unknown as Bindings
   const executionCtx = {

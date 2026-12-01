@@ -19,6 +19,8 @@ export interface Bindings {
   EMAIL: SendEmail
   /** Absolute origin, no trailing slash. */
   SITE_URL: string
+  /** GitHub `owner/repository` whose release list the daily update check reads; empty turns it off. */
+  UPDATE_REPOSITORY: string
 }
 
 export type AppEnv = {
