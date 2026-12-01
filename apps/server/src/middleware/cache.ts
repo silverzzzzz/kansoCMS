@@ -2,7 +2,7 @@ import { SESSION_COOKIE } from '@kanso/shared'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from '../env.ts'
-import { CALENDAR_PARAM } from '../site/calendar.tsx'
+import { CALENDAR_PARAM } from '../site/query-params.ts'
 
 interface SiteCacheApi {
   match(request: string): Promise<Response | undefined>

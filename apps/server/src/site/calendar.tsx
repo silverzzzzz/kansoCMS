@@ -16,6 +16,7 @@ import type { Context } from 'hono'
 import type { AppEnv } from '../env.ts'
 import type { SiteMessages } from '../i18n.ts'
 import type { SiteRequestContext } from './context.ts'
+import { CALENDAR_PARAM } from './query-params.ts'
 
 /**
  * The calendar block of the body (Phase 19). The renderer leaves
@@ -24,7 +25,6 @@ import type { SiteRequestContext } from './context.ts'
  * moves with `?calendar=YYYY-MM` links, which the page cache keys separately.
  */
 const PLACEHOLDER = /<div data-kanso-calendar="(month|list)"><\/div>/g
-export const CALENDAR_PARAM = 'calendar'
 /** How far the month table moves from today; crawlers following "next" stop there. */
 export const MONTHS_BACK = 12
 export const MONTHS_AHEAD = 24
