@@ -3,6 +3,7 @@ import { FORM_KINDS, MAX_STAFF } from './booking.ts'
 import { contentStatusSchema } from './content.ts'
 import { formFieldListSchema, notifyToSchema, redirectUrlSchema } from './forms.ts'
 import { menuItemsSchema } from './menus.ts'
+import { pageCssSchema } from './pages.ts'
 import { richTextDocSchema } from './richtext.ts'
 import { pageSectionsSchema, sectionFieldListSchema } from './sections.ts'
 import { SLUG_PATTERN, slugSchema } from './slug.ts'
@@ -119,6 +120,8 @@ const exportedPageSchema = z.object({
   path: pagePathSchema,
   sortOrder: z.number().int().default(0),
   sections: pageSectionsSchema.nullable().default(null),
+  /** Administrators only, like raw HTML; older files have none. */
+  customCss: pageCssSchema.default(null),
   ...exportedContentFields,
 })
 

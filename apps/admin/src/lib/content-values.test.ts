@@ -51,7 +51,11 @@ describe('content editor values', () => {
     }
     expect(parsePostDraft(post)).toEqual(post)
     const page = { content, sortOrder: 4, parentId: 8, templateId: 'richtext', sections: null }
-    expect(parsePageDraft(page)).toEqual(page)
+    // A draft kept before the page CSS existed comes back with none.
+    expect(parsePageDraft(page)).toEqual({ ...page, customCss: '' })
+    const styled = { ...page, customCss: 'p { margin: 0 }' }
+    expect(parsePageDraft(styled)).toEqual(styled)
+    expect(parsePageDraft({ ...page, customCss: 42 })).toBeNull()
     expect(parsePageDraft({ ...page, content: { ...content, bodyJson: {} } })).toBeNull()
     expect(parsePostDraft(page)).toBeNull()
   })

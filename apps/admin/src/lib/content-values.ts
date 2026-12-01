@@ -154,6 +154,8 @@ export type PageDraft = {
   sortOrder: number
   templateId: string
   sections: ReturnType<typeof pageSectionsSchema.parse> | null
+  /** The page's own CSS; '' for none. */
+  customCss: string
 }
 
 export function parsePageDraft(value: unknown): PageDraft | null {
@@ -162,7 +164,9 @@ export function parsePageDraft(value: unknown): PageDraft | null {
     !isContentValue(value.content) ||
     typeof value.sortOrder !== 'number' ||
     typeof value.templateId !== 'string' ||
-    !(value.parentId === null || typeof value.parentId === 'number')
+    !(value.parentId === null || typeof value.parentId === 'number') ||
+    // Drafts kept before the field existed have none.
+    !(value.customCss === undefined || typeof value.customCss === 'string')
   )
     return null
   const sections = pageSectionsSchema.nullable().safeParse(value.sections)
@@ -173,6 +177,7 @@ export function parsePageDraft(value: unknown): PageDraft | null {
         templateId: value.templateId,
         parentId: value.parentId,
         sections: sections.data,
+        customCss: typeof value.customCss === 'string' ? value.customCss : '',
       }
     : null
 }

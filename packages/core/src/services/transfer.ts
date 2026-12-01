@@ -352,6 +352,7 @@ export function transferService(db: Db) {
         noindex: row.noindex,
         canonicalUrl: row.canonicalUrl,
         ogMedia: mediaKey(row.ogMediaId),
+        customCss: row.customCss,
       })),
       posts: postRows.map((row) => ({
         postType: typeById.get(row.postTypeId)?.slug ?? '',
@@ -872,6 +873,7 @@ export function transferService(db: Db) {
             noindex: item.noindex,
             canonicalUrl: item.canonicalUrl,
             ogMediaId,
+            customCss: item.customCss,
           },
           item.path,
           context,
@@ -903,6 +905,7 @@ export function transferService(db: Db) {
         noindex: item.noindex,
         canonicalUrl: item.canonicalUrl,
         ogMediaId,
+        customCss: item.customCss?.trim() || null,
       }
       const current = {
         title: existing.title,
@@ -917,6 +920,7 @@ export function transferService(db: Db) {
         noindex: existing.noindex,
         canonicalUrl: existing.canonicalUrl,
         ogMediaId: existing.ogMediaId,
+        customCss: existing.customCss,
       }
       if (sameJson(current, desired)) {
         report.skipped += 1
@@ -937,6 +941,7 @@ export function transferService(db: Db) {
           noindex: item.noindex,
           canonicalUrl: item.canonicalUrl,
           ogMediaId,
+          customCss: item.customCss,
         },
         item.path,
         context,
@@ -959,6 +964,7 @@ export function transferService(db: Db) {
         ogMediaId: existing.ogMediaId,
         noindex: existing.noindex,
         canonicalUrl: existing.canonicalUrl,
+        customCss: existing.customCss,
       }
       write(
         db

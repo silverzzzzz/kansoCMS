@@ -27,6 +27,8 @@ export const pages = sqliteTable(
     }),
     sortOrder: integer('sort_order').notNull().default(0),
     sectionsJson: text('sections_json', { mode: 'json' }).$type<PageSection[]>(),
+    /** CSS for this page only, emitted in its `<head>` (administrators set it). */
+    customCss: text('custom_css'),
     ...contentColumns,
     ...seoColumns,
     ogMediaId: integer('og_media_id').references(() => media.id, { onDelete: 'set null' }),

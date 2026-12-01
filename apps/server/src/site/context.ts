@@ -38,6 +38,8 @@ export interface SiteExtras {
   googleSiteVerification: string
   headHtml: string | null
   bodyEndHtml: string | null
+  /** The page's own CSS (administrators set it), after everything else in `<head>`. */
+  pageCss?: string | null
 }
 
 export type MetaOverrides = Omit<Partial<PageMeta>, 'title'> & {

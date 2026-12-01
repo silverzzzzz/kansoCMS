@@ -1,5 +1,6 @@
+import { PAGE_CSS_MAX_LENGTH } from '@kanso/shared'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { api } from '../../api/client.ts'
 import { type PageItem, pagesListQuery, sectionCatalogQuery } from '../../api/queries.ts'
@@ -12,8 +13,8 @@ import {
   parsePageDraft,
 } from '../../lib/content-values.ts'
 import { descendantIds, flattenPageTree } from '../../lib/page-tree.ts'
-import { SelectField, TextField } from '../fields.tsx'
-import { Alert } from '../ui.tsx'
+import { SelectField, TextareaField, TextField } from '../fields.tsx'
+import { Alert, inputClass } from '../ui.tsx'
 import { ContentForm } from './ContentForm.tsx'
 import { ContentRecordFrame } from './ContentRecordFrame.tsx'
 import { useContentRecord } from './useContentRecord.ts'
@@ -25,6 +26,8 @@ export function PageContentEditor({
   item?: PageItem
   reload?: () => Promise<void>
 }) {
+  const { user } = useRouteContext({ from: '/_auth' })
+  const isAdmin = user.role === 'admin'
   const pages = useQuery(pagesListQuery({ perPage: '100' })).data?.items ?? []
   const catalog = useQuery({ ...sectionCatalogQuery, enabled: !item })
   const storedTime = useRef(item?.publishedAt ?? null)
@@ -40,12 +43,15 @@ export function PageContentEditor({
         sortOrder: item?.sortOrder ?? 0,
         templateId: 'richtext',
         sections: null,
+        customCss: item?.customCss ?? '',
       }),
       write: async (draft, baseUpdatedAt) => {
         const json = {
           ...contentPayload(draft.content, storedTime.current),
           parentId: draft.parentId,
           sortOrder: draft.sortOrder,
+          // Only administrators change it; others leave the stored CSS untouched.
+          ...(isAdmin ? { customCss: draft.customCss.trim() || null } : {}),
         }
         const result = item
           ? await unwrap(
@@ -172,6 +178,36 @@ export function PageContentEditor({
             }}
           />
         </section>
+        {(isAdmin || value.customCss !== '') && (
+          <details
+            className="border border-neutral-200 bg-white p-4"
+            open={value.customCss !== '' || errors.customCss ? true : undefined}
+          >
+            <summary className="cursor-pointer text-sm font-semibold">このページの CSS</summary>
+            <div className="mt-4">
+              <TextareaField
+                label="CSS"
+                name="customCss"
+                rows={10}
+                maxLength={PAGE_CSS_MAX_LENGTH}
+                spellCheck={false}
+                className={`${inputClass} font-mono text-xs leading-5`}
+                readOnly={!isAdmin}
+                error={errors.customCss}
+                hint={
+                  isAdmin
+                    ? 'このページにだけ効く CSS です。公開ページの <head> に <style> として入ります。埋め込んだ iframe の中には効きません。'
+                    : '管理者だけが変更できます。'
+                }
+                value={value.customCss}
+                onChange={(event) => {
+                  const customCss = event.target.value
+                  setValue((old) => ({ ...old, customCss }))
+                }}
+              />
+            </div>
+          </details>
+        )}
       </ContentForm>
     </ContentRecordFrame>
   )

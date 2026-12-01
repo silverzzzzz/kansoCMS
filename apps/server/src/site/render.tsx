@@ -106,7 +106,7 @@ export async function renderPage(c: Context<AppEnv>, page: Page, options: Render
       search={ctx.search}
       scripts={prepared.scripts}
       themeSettings={ctx.themeSettings}
-      extras={ctx.siteExtras}
+      extras={page.customCss ? { ...ctx.siteExtras, pageCss: page.customCss } : ctx.siteExtras}
       notice={options.notice}
     >
       {sections ? (

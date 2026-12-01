@@ -53,6 +53,12 @@ export function SiteHeadExtras({ extras }: { extras?: SiteExtras }) {
         <meta name="google-site-verification" content={extras.googleSiteVerification} />
       )}
       {extras.headHtml && raw(extras.headHtml)}
+      {extras.pageCss && (
+        // CSS is raw text inside <style>; only `</style` could end it early, so that is escaped.
+        <style data-kanso-page-css="">
+          {raw(extras.pageCss.replace(/<\/(style)/gi, '<\\/$1'))}
+        </style>
+      )}
     </>
   )
 }

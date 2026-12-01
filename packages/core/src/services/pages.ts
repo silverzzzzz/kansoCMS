@@ -46,6 +46,17 @@ function throwPageConflict(error: unknown): never {
   throw error
 }
 
+/** Blank CSS is no CSS. */
+function cleanCss(value: string | null | undefined): string | null {
+  const css = value?.trim()
+  return css ? css : null
+}
+
+/** Custom CSS is set by administrators only, like raw HTML blocks (it can restyle anything). */
+function assertMayStyle(context: RenderContext) {
+  if (!context.allowRawHtml) throw KansoError.forbidden('Custom CSS is for administrators')
+}
+
 /**
  * Column values for a new page at `path`. Shared by `create` and the starter
  * site's bulk insert so both store the same rendered HTML and search text.
@@ -58,6 +69,8 @@ export function pageInsertValues(
 ) {
   const bodyJson = input.bodyJson ?? EMPTY_DOCUMENT
   const sectionsJson = input.sections ?? null
+  const customCss = cleanCss(input.customCss)
+  if (customCss !== null) assertMayStyle(context)
   const status = input.status ?? 'draft'
   let publishedAt = input.publishedAt ? new Date(input.publishedAt) : null
   if (status === 'published' && publishedAt === null) publishedAt = now
@@ -70,6 +83,7 @@ export function pageInsertValues(
     bodyJson,
     bodyHtml: renderRichText(bodyJson, context),
     sectionsJson,
+    customCss,
     searchText: sectionsJson === null ? plainText(bodyJson) : sectionsPlainText(sectionsJson),
     excerpt: input.excerpt?.trim() ? input.excerpt : null,
     status,
@@ -201,6 +215,7 @@ export function pagesService(db: Db) {
       ogMediaId: current.ogMediaId,
       noindex: current.noindex,
       canonicalUrl: current.canonicalUrl,
+      customCss: current.customCss,
     }
     await assertMediaExists(db, input.ogMediaId)
     const allPages = await db
@@ -246,6 +261,12 @@ export function pagesService(db: Db) {
     if (input.ogMediaId !== undefined) values.ogMediaId = input.ogMediaId
     if (input.noindex !== undefined) values.noindex = input.noindex
     if (input.canonicalUrl !== undefined) values.canonicalUrl = input.canonicalUrl
+    if (input.customCss !== undefined) {
+      const customCss = cleanCss(input.customCss)
+      // Others may save the page as long as they leave its CSS as it is.
+      if (customCss !== current.customCss) assertMayStyle(context)
+      values.customCss = customCss
+    }
 
     if (input.bodyJson !== undefined) {
       values.bodyJson = input.bodyJson
@@ -456,6 +477,7 @@ export function pagesService(db: Db) {
             ogMediaId: current.ogMediaId,
             noindex: current.noindex,
             canonicalUrl: current.canonicalUrl,
+            customCss: current.customCss,
           },
           context,
         )

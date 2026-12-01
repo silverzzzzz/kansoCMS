@@ -6,7 +6,11 @@ export const REVISION_TARGETS = ['page', 'post'] as const
 export type RevisionTarget = (typeof REVISION_TARGETS)[number]
 export const revisionTargetSchema = z.enum(REVISION_TARGETS)
 
-export const pageRevisionSnapshotSchema = pageFieldsSchema.partial({ sections: true })
+/** Snapshots from before a field existed lack it; restoring them leaves that field alone. */
+export const pageRevisionSnapshotSchema = pageFieldsSchema.partial({
+  sections: true,
+  customCss: true,
+})
 export const postRevisionSnapshotSchema = postFieldsSchema.omit({ postTypeId: true })
 
 export type PageRevisionSnapshot = z.infer<typeof pageRevisionSnapshotSchema>

@@ -60,6 +60,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Page path already exists': 'この URL はほかの固定ページで使われています。',
   'Page slug is reserved': 'このスラッグはシステムが使います。別のスラッグを入力してください。',
   'A site can have at most 100 staff members': '担当者は 100 人まで登録できます。',
+  'Custom CSS is for administrators': 'ページの CSS は管理者だけが変更できます。',
   'A cancelled booking cannot be confirmed':
     '取り消した予約は確定できません。枠がほかの予約に使われている場合があるためです。',
   'The booking changed meanwhile; reload it':

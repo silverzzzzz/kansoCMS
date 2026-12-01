@@ -501,7 +501,7 @@ async function notFound(c: Context<AppEnv>) {
       nav={ctx.nav}
       search={ctx.search}
       themeSettings={ctx.themeSettings}
-      extras={ctx.siteExtras}
+      extras={custom?.customCss ? { ...ctx.siteExtras, pageCss: custom.customCss } : ctx.siteExtras}
     >
       {body}
     </ctx.theme.Layout>,
