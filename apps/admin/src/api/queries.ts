@@ -293,6 +293,30 @@ export const updatesQuery = queryOptions({
   staleTime: 60 * 60_000,
 })
 
+/** Calendar switch, first day of the week and weekly hours (every signed-in person may read them). */
+export const calendarSettingsQuery = queryOptions({
+  queryKey: ['calendar', 'settings'] as const,
+  queryFn: () => unwrap(api.calendar.$get()).then((data) => data.settings),
+  staleTime: 5 * 60_000,
+})
+
+/** Entries that touch `from`..`to` (`YYYY-MM-DD`, inclusive). */
+export const calendarEntriesQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: ['calendar', 'entries', from, to] as const,
+    queryFn: () =>
+      unwrap(api.calendar.entries.$get({ query: { from, to } })).then((data) => data.items),
+  })
+
+export const calendarEntryQuery = (id: number) =>
+  queryOptions({
+    queryKey: ['calendar', 'entry', id] as const,
+    queryFn: () =>
+      unwrap(api.calendar.entries[':id'].$get({ param: { id: String(id) } })).then(
+        (data) => data.item,
+      ),
+  })
+
 /** The signed-in user's own passkeys. */
 export const passkeysQuery = queryOptions({
   queryKey: ['auth', 'passkeys'] as const,

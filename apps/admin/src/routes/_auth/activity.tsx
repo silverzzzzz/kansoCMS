@@ -25,6 +25,7 @@ const TARGET_LABELS: Record<string, string> = {
   api_key: 'API キー',
   auth: 'ログイン',
   backup: 'バックアップ',
+  calendar_entry: 'カレンダー',
   category: 'カテゴリ',
   form: 'フォーム',
   import: '取り込み',
@@ -104,6 +105,16 @@ function targetLink(type: string, id: string | number | null, action: string): R
         </Link>
       ) : (
         label
+      )
+    case 'calendar_entry':
+      return record ? (
+        <Link to="/calendar/$id" params={param} className={linkClass}>
+          {label}
+        </Link>
+      ) : (
+        <Link to="/calendar" className={linkClass}>
+          {label}
+        </Link>
       )
     case 'category':
       return (

@@ -9,13 +9,20 @@ import { Button, buttonClass } from './ui.tsx'
 /** True below the signed-in layout, where the header and sidebar are already on screen. */
 export const AdminShell = createContext(false)
 
-export type RecordKind = 'post' | 'page' | 'form' | 'submission' | 'menu' | 'postType'
+export type RecordKind =
+  | 'post'
+  | 'page'
+  | 'form'
+  | 'submission'
+  | 'menu'
+  | 'postType'
+  | 'calendarEntry'
 
 const records: Record<
   RecordKind,
   {
     what: string
-    list: '/posts' | '/pages' | '/forms' | '/menus' | '/post-types'
+    list: '/posts' | '/pages' | '/forms' | '/menus' | '/post-types' | '/calendar'
     listLabel: string
     trash?: boolean
   }
@@ -26,6 +33,7 @@ const records: Record<
   submission: { what: '送信', list: '/forms', listLabel: 'フォームの一覧へ' },
   menu: { what: 'メニュー', list: '/menus', listLabel: 'メニューの一覧へ' },
   postType: { what: '投稿タイプ', list: '/post-types', listLabel: '投稿タイプの一覧へ' },
+  calendarEntry: { what: '予定', list: '/calendar', listLabel: 'カレンダーへ' },
 }
 
 function Panel({

@@ -20,6 +20,9 @@ import { Route as AuthAnalyticsRouteImport } from './routes/_auth/analytics'
 import { Route as AuthToolsRouteImport } from './routes/_auth/tools'
 import { Route as AuthAccountIndexRouteImport } from './routes/_auth/account/index'
 import { Route as AuthApiKeysIndexRouteImport } from './routes/_auth/api-keys/index'
+import { Route as AuthCalendarIndexRouteImport } from './routes/_auth/calendar/index'
+import { Route as AuthCalendarIdRouteImport } from './routes/_auth/calendar/$id'
+import { Route as AuthCalendarNewRouteImport } from './routes/_auth/calendar/new'
 import { Route as AuthCustomizeIndexRouteImport } from './routes/_auth/customize/index'
 import { Route as AuthFormsIndexRouteImport } from './routes/_auth/forms/index'
 import { Route as AuthFormsNewRouteImport } from './routes/_auth/forms/new'
@@ -96,6 +99,21 @@ const AuthAccountIndexRoute = AuthAccountIndexRouteImport.update({
 const AuthApiKeysIndexRoute = AuthApiKeysIndexRouteImport.update({
   id: '/api-keys/',
   path: '/api-keys/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCalendarIndexRoute = AuthCalendarIndexRouteImport.update({
+  id: '/calendar/',
+  path: '/calendar/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCalendarIdRoute = AuthCalendarIdRouteImport.update({
+  id: '/calendar/$id',
+  path: '/calendar/$id',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCalendarNewRoute = AuthCalendarNewRouteImport.update({
+  id: '/calendar/new',
+  path: '/calendar/new',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthCustomizeIndexRoute = AuthCustomizeIndexRouteImport.update({
@@ -225,6 +243,8 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AuthActivityRoute
   '/analytics': typeof AuthAnalyticsRoute
   '/tools': typeof AuthToolsRoute
+  '/calendar/$id': typeof AuthCalendarIdRoute
+  '/calendar/new': typeof AuthCalendarNewRoute
   '/forms/new': typeof AuthFormsNewRoute
   '/menus/$id': typeof AuthMenusIdRoute
   '/menus/new': typeof AuthMenusNewRoute
@@ -236,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/posts/new': typeof AuthPostsNewRoute
   '/account/': typeof AuthAccountIndexRoute
   '/api-keys/': typeof AuthApiKeysIndexRoute
+  '/calendar/': typeof AuthCalendarIndexRoute
   '/customize/': typeof AuthCustomizeIndexRoute
   '/forms/': typeof AuthFormsIndexRoute
   '/media/': typeof AuthMediaIndexRoute
@@ -260,6 +281,8 @@ export interface FileRoutesByTo {
   '/analytics': typeof AuthAnalyticsRoute
   '/tools': typeof AuthToolsRoute
   '/': typeof AuthIndexRoute
+  '/calendar/$id': typeof AuthCalendarIdRoute
+  '/calendar/new': typeof AuthCalendarNewRoute
   '/forms/new': typeof AuthFormsNewRoute
   '/menus/$id': typeof AuthMenusIdRoute
   '/menus/new': typeof AuthMenusNewRoute
@@ -271,6 +294,7 @@ export interface FileRoutesByTo {
   '/posts/new': typeof AuthPostsNewRoute
   '/account': typeof AuthAccountIndexRoute
   '/api-keys': typeof AuthApiKeysIndexRoute
+  '/calendar': typeof AuthCalendarIndexRoute
   '/customize': typeof AuthCustomizeIndexRoute
   '/forms': typeof AuthFormsIndexRoute
   '/media': typeof AuthMediaIndexRoute
@@ -297,6 +321,8 @@ export interface FileRoutesById {
   '/_auth/analytics': typeof AuthAnalyticsRoute
   '/_auth/tools': typeof AuthToolsRoute
   '/_auth/': typeof AuthIndexRoute
+  '/_auth/calendar/$id': typeof AuthCalendarIdRoute
+  '/_auth/calendar/new': typeof AuthCalendarNewRoute
   '/_auth/forms/new': typeof AuthFormsNewRoute
   '/_auth/menus/$id': typeof AuthMenusIdRoute
   '/_auth/menus/new': typeof AuthMenusNewRoute
@@ -308,6 +334,7 @@ export interface FileRoutesById {
   '/_auth/posts/new': typeof AuthPostsNewRoute
   '/_auth/account/': typeof AuthAccountIndexRoute
   '/_auth/api-keys/': typeof AuthApiKeysIndexRoute
+  '/_auth/calendar/': typeof AuthCalendarIndexRoute
   '/_auth/customize/': typeof AuthCustomizeIndexRoute
   '/_auth/forms/': typeof AuthFormsIndexRoute
   '/_auth/media/': typeof AuthMediaIndexRoute
@@ -334,6 +361,8 @@ export interface FileRouteTypes {
     | '/activity'
     | '/analytics'
     | '/tools'
+    | '/calendar/$id'
+    | '/calendar/new'
     | '/forms/new'
     | '/menus/$id'
     | '/menus/new'
@@ -345,6 +374,7 @@ export interface FileRouteTypes {
     | '/posts/new'
     | '/account/'
     | '/api-keys/'
+    | '/calendar/'
     | '/customize/'
     | '/forms/'
     | '/media/'
@@ -369,6 +399,8 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/tools'
     | '/'
+    | '/calendar/$id'
+    | '/calendar/new'
     | '/forms/new'
     | '/menus/$id'
     | '/menus/new'
@@ -380,6 +412,7 @@ export interface FileRouteTypes {
     | '/posts/new'
     | '/account'
     | '/api-keys'
+    | '/calendar'
     | '/customize'
     | '/forms'
     | '/media'
@@ -405,6 +438,8 @@ export interface FileRouteTypes {
     | '/_auth/analytics'
     | '/_auth/tools'
     | '/_auth/'
+    | '/_auth/calendar/$id'
+    | '/_auth/calendar/new'
     | '/_auth/forms/new'
     | '/_auth/menus/$id'
     | '/_auth/menus/new'
@@ -416,6 +451,7 @@ export interface FileRouteTypes {
     | '/_auth/posts/new'
     | '/_auth/account/'
     | '/_auth/api-keys/'
+    | '/_auth/calendar/'
     | '/_auth/customize/'
     | '/_auth/forms/'
     | '/_auth/media/'
@@ -516,6 +552,27 @@ declare module '@tanstack/react-router' {
       path: '/api-keys'
       fullPath: '/api-keys/'
       preLoaderRoute: typeof AuthApiKeysIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/calendar/': {
+      id: '/_auth/calendar/'
+      path: '/calendar'
+      fullPath: '/calendar/'
+      preLoaderRoute: typeof AuthCalendarIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/calendar/$id': {
+      id: '/_auth/calendar/$id'
+      path: '/calendar/$id'
+      fullPath: '/calendar/$id'
+      preLoaderRoute: typeof AuthCalendarIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/calendar/new': {
+      id: '/_auth/calendar/new'
+      path: '/calendar/new'
+      fullPath: '/calendar/new'
+      preLoaderRoute: typeof AuthCalendarNewRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/customize/': {
@@ -688,6 +745,8 @@ interface AuthRouteChildren {
   AuthAnalyticsRoute: typeof AuthAnalyticsRoute
   AuthToolsRoute: typeof AuthToolsRoute
   AuthIndexRoute: typeof AuthIndexRoute
+  AuthCalendarIdRoute: typeof AuthCalendarIdRoute
+  AuthCalendarNewRoute: typeof AuthCalendarNewRoute
   AuthFormsNewRoute: typeof AuthFormsNewRoute
   AuthMenusIdRoute: typeof AuthMenusIdRoute
   AuthMenusNewRoute: typeof AuthMenusNewRoute
@@ -699,6 +758,7 @@ interface AuthRouteChildren {
   AuthPostsNewRoute: typeof AuthPostsNewRoute
   AuthAccountIndexRoute: typeof AuthAccountIndexRoute
   AuthApiKeysIndexRoute: typeof AuthApiKeysIndexRoute
+  AuthCalendarIndexRoute: typeof AuthCalendarIndexRoute
   AuthCustomizeIndexRoute: typeof AuthCustomizeIndexRoute
   AuthFormsIndexRoute: typeof AuthFormsIndexRoute
   AuthMediaIndexRoute: typeof AuthMediaIndexRoute
@@ -721,6 +781,8 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthAnalyticsRoute: AuthAnalyticsRoute,
   AuthToolsRoute: AuthToolsRoute,
   AuthIndexRoute: AuthIndexRoute,
+  AuthCalendarIdRoute: AuthCalendarIdRoute,
+  AuthCalendarNewRoute: AuthCalendarNewRoute,
   AuthFormsNewRoute: AuthFormsNewRoute,
   AuthMenusIdRoute: AuthMenusIdRoute,
   AuthMenusNewRoute: AuthMenusNewRoute,
@@ -732,6 +794,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthPostsNewRoute: AuthPostsNewRoute,
   AuthAccountIndexRoute: AuthAccountIndexRoute,
   AuthApiKeysIndexRoute: AuthApiKeysIndexRoute,
+  AuthCalendarIndexRoute: AuthCalendarIndexRoute,
   AuthCustomizeIndexRoute: AuthCustomizeIndexRoute,
   AuthFormsIndexRoute: AuthFormsIndexRoute,
   AuthMediaIndexRoute: AuthMediaIndexRoute,

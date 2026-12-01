@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { calendarSettingsQuery } from '../api/queries.ts'
 
 const iconPaths = {
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -12,6 +14,7 @@ const iconPaths = {
   tags: 'M3 3h8l10 10-8 8L3 11z M7 7h.01',
   media: 'M3 3h18v18H3z M3 16l5-5 4 4 3-3 6 6 M15 7h.01',
   forms: 'M4 3h16v18H4z M8 7h8 M8 12h8 M8 17h4',
+  calendar: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 14h2 M14 14h2 M8 17h2',
   redirects: 'M4 7h14 M14 3l4 4-4 4 M20 17H6 M10 13l-4 4 4 4',
   tools: 'M14 4a6 6 0 0 0-7 7l-4 4a3 3 0 0 0 4 4l4-4a6 6 0 0 0 7-7l-4 4-4-4z',
   settings:
@@ -56,6 +59,7 @@ const navigation = [
   { to: '/tags', label: 'タグ', icon: 'tags' },
   { to: '/media', label: 'メディア', icon: 'media' },
   { to: '/forms', label: 'フォーム', icon: 'forms' },
+  { to: '/calendar', label: 'カレンダー', icon: 'calendar', feature: 'calendar' },
   { to: '/redirects', label: 'リダイレクト', icon: 'redirects' },
   { to: '/tools', label: 'ツール', icon: 'tools' },
   { to: '/settings', label: '設定', icon: 'settings', adminOnly: true },
@@ -73,6 +77,8 @@ export function AdminNavigation({
   collapsed?: boolean
   label?: string
 }) {
+  // Optional features stay out of the menu until they are switched on in 設定.
+  const calendarEnabled = useQuery(calendarSettingsQuery).data?.enabled ?? false
   return (
     <nav
       className="admin-nav-scroll min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-3"
@@ -80,6 +86,7 @@ export function AdminNavigation({
     >
       {navigation
         .filter((item) => !('adminOnly' in item) || isAdmin)
+        .filter((item) => !('feature' in item) || calendarEnabled)
         .map((item) => (
           <Link
             key={item.to}
