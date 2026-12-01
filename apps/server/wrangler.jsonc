@@ -51,14 +51,14 @@
   "send_email": [{ "name": "EMAIL" }],
 
   "vars": {
-    // Absolute origin used for canonical URLs, sitemap and JSON-LD.
-    "SITE_URL": "http://localhost:5173",
     // Update notice: once a day the Worker reads the public release list of this GitHub
     // repository (https://raw.githubusercontent.com/<owner>/<repository>/HEAD/releases.json) and
     // tells administrators when a newer version exists. Nothing about the site is put in the
     // request and nothing is installed. Set it to "" to make no such request (README, "Update
     // notice"). A fork names its own repository here.
-    "UPDATE_REPOSITORY": "silverzzzzz/kansoCMS"
+    "UPDATE_REPOSITORY": "silverzzzzz/kansoCMS",
+    // Absolute origin used for canonical URLs, sitemap and JSON-LD.
+    "SITE_URL": "http://localhost:5173"
   },
 
   // Secrets (set with `wrangler secret put`, or copy .dev.vars.example to .dev.vars locally):

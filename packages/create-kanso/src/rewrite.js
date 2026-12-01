@@ -85,6 +85,10 @@ A deploy connects to an existing D1 database or R2 bucket of the same name in yo
 keep these names unique (check with wrangler d1 list and wrangler r2 bucket list). Later updates
 run pnpm db:migrate before pnpm run deploy.
 
+When kansoCMS has a new release, the admin shows a notice to administrators. Commit your work,
+merge the release with pnpm kanso:update, then run the checks, pnpm db:migrate and
+pnpm run deploy. kanso-upstream.json records which kansoCMS commit this project was copied from.
+
 Open the printed link on your real domain to create your production admin user and its passkey.
 The deployed site refuses setup until that token exists, so nobody else can take it; keep the
 link private.

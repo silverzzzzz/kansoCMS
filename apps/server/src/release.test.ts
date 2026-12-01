@@ -35,9 +35,11 @@ describe('releases.json', () => {
     }
   })
 
-  it('matches the version in the root package.json upstream', () => {
-    const root = JSON.parse(rootFile('package.json')) as { name: string; version: string }
-    // A site created with create-kanso renames the root package and may number it as it likes.
-    if (root.name === 'kanso-cms') expect(root.version).toBe(KANSO_VERSION)
+  it('is the only place a release changes the version', () => {
+    // create-kanso rewrites the `name` line of the root package.json. If a release changed
+    // the `version` line next to it, every site would hit a conflict when it merges that
+    // release, so the root package stays at 0.0.0. (A site may number its own package.)
+    const root = JSON.parse(rootFile('package.json')) as { name: string; version?: string }
+    if (root.name === 'kanso-cms') expect(root.version).toBe('0.0.0')
   })
 })

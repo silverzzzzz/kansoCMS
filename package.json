@@ -1,6 +1,6 @@
 {
   "name": "kanso-cms",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -23,7 +23,8 @@
     "db:migrate:local": "pnpm --filter @kanso/server db:migrate:local",
     "db:migrate": "pnpm --filter @kanso/server db:migrate",
     "passkey:link": "pnpm --filter @kanso/server passkey:link",
-    "setup:token": "pnpm --filter @kanso/server setup:token"
+    "setup:token": "pnpm --filter @kanso/server setup:token",
+    "kanso:update": "node packages/create-kanso/bin/kanso-update.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

@@ -12,7 +12,9 @@ export default {
   fetch: app.fetch,
   // Awaited, not handed to `waitUntil`: the update check waits a few minutes before it
   // asks, and a Cron Trigger invocation may run for 15 minutes while its handler is pending.
-  async scheduled(_controller, env) {
-    await runDaily(env)
+  async scheduled(controller, env) {
+    // A run started by hand (`/cdn-cgi/handler/scheduled` in development) names no cron
+    // expression: there is no crowd of sites to spread out, so it does not wait.
+    await runDaily(env, new Date(), controller.cron ? {} : { wait: async () => {} })
   },
 } satisfies ExportedHandler<Env>

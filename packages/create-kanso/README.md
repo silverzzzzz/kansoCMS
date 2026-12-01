@@ -70,6 +70,37 @@ as the upstream repository.
 Git is initialized without a commit unless `--no-git` is given, Git is unavailable, or the target
 is already inside a repository. The CLI never runs pnpm, Wrangler or Cloudflare commands.
 
+## Updating a site
+
+A generated project carries this package, and its root script `pnpm kanso:update` runs
+`bin/kanso-update.mjs`:
+
+```sh
+pnpm kanso:update --dry-run    # name the release and how much changed; change nothing
+pnpm kanso:update              # merge the newest release
+pnpm kanso:update 0.3.0        # merge a given release
+```
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `[version]` | Newest release tag | Release to merge, such as `0.3.0` |
+| `--dry-run` | Off | Report only |
+| `--base <commit>` | `commit` in `kanso-upstream.json` | kansoCMS commit the site was copied from |
+| `--repository <url>` | `repository` in `kanso-upstream.json` | Where to fetch kansoCMS from: a GitHub remote, another `https://` URL or a local folder |
+
+The command needs a branch with everything committed. It fetches the default branch and the
+tags named `vX.Y.Z` into `refs/kanso/*`, so the site's own branches, tags and remotes stay as
+they are. A site is a copy without shared history: on the first run the command records the
+commit from `kanso-upstream.json` as a merge parent (`git merge -s ours`, the files do not
+change), and from then on Git knows what the site already contains and each update is an
+ordinary three-way merge. The site's `README.md` always wins, and `docs/tasks/` stays out unless
+the site has task boards of its own.
+
+When the site and the release changed the same lines, the merge is left open, the files are
+listed and the exit code is 1: resolve them, `git add` and `git commit`, or cancel with
+`git merge --abort`. Otherwise the merge is committed as `Update kansoCMS to vX.Y.Z` and the
+command prints the next steps. It never runs pnpm, Wrangler or Cloudflare commands either.
+
 ## Next steps
 
 For the default names of a `my-site` project:
