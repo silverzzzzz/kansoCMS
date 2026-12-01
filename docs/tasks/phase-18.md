@@ -52,7 +52,8 @@ kansoCMS に新しいバージョンが出たことを、管理画面で知ら�
   - 試行の途中で 1 回、記録どおりの取得元である GitHub の公開リポジトリに `git fetch` が実行された (読み取りだけ。リリースのタグがまだないので、何も変えずに終わった)。
 - T110 で未確認: GitHub から実際にタグを取得しての取り込み (タグを push したあとに確かめられる)。macOS での実行 (単体テストは CI の Linux でも動く)。
 - T111: 文書の変更。フェーズ全体の確認として、作業用のコピーで型検査・Biome・単体テスト 799 件 (seo 13、shared 117、core 170、server 350、admin 43、create-kanso 106)・ビルドが通り、新しいデータベースで Chromium の E2E 全 63 件 (これまでの 58 件と今回の 5 件) が通った。
-- フェーズ全体で未確認: Cloudflare 上での動作 (定期処理での確認、待ち時間、GitHub の制限に当たる頻度)。push 後の `releases.json` を実際に読むこと。実機のスマホ、スクリーンリーダー、Chromium 以外のブラウザでの表示。
+- フェーズ全体で未確認: Cloudflare 上での動作 (定期処理での確認、待ち時間、GitHub の制限に当たる頻度)。実機のスマホ、スクリーンリーダー、Chromium 以外のブラウザでの表示。
+- push 後 (2026-12-01、`76cefd3` とタグ `v0.1.0`): `https://raw.githubusercontent.com/silverzzzzz/kansoCMS/HEAD/releases.json` が 200 (`text/plain`、`Cache-Control: max-age=300`) で 0.1.0 を返した。GitHub から `--ref v0.1.0` でサイトを作ると `kanso-upstream.json` のコミットが `76cefd3` になり、`pnpm kanso:update --dry-run` は GitHub からタグを取得して「取り込み済み」と答えた。CI の gates・e2e・CodeQL・zizmor は成功し、audit は新しく公開された `cross-spawn` の脆弱性 (GHSA-ghv9-86vm-4v8m、MCP のテスト用の依存経由) で失敗した。`cross-spawn` を 7.1.2 に上げて直した (`1143e72`)。
 
 ## 決定
 
