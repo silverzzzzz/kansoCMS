@@ -14,7 +14,7 @@ import type { AppEnv } from '../env.ts'
 import type { SiteMessages } from '../i18n.ts'
 import { enforceRateLimit } from '../rate-limit.ts'
 import { draftValues } from '../site/forms.tsx'
-import { notifySubmission } from './notify.ts'
+import { notifyBooking } from './notify.ts'
 import { isFormError, type PublicForm, requestCountry } from './submit.ts'
 import { turnstileConfig, verifyTurnstile } from './turnstile.ts'
 
@@ -235,13 +235,7 @@ export async function bookingPost(
         country: requestCountry(c.req.raw),
       },
     })
-    const kanso = c.var.kanso
-    c.executionCtx.waitUntil(
-      kanso.forms.submissions
-        .get(form.id, created.submissionId)
-        .then((submission) => notifySubmission(c, form, submission))
-        .catch(() => undefined),
-    )
+    c.executionCtx.waitUntil(notifyBooking(c, created.booking.id, 'booked'))
     return { redirectTo: bookingPagePath(created.token, 'done') }
   } catch (error) {
     if (!(error instanceof KansoError) || error.code !== 'conflict') throw error

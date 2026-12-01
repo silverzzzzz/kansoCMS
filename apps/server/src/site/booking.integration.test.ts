@@ -118,6 +118,13 @@ describe('public booking flow', () => {
 
     const [row] = await test.kanso.db.select().from(bookings)
     expect(row).toMatchObject({ startDate: day, startTime: '10:00', quantity: 2 })
+    // The shop's mail says what was booked and links to the booking in the admin.
+    const mail = send.mock.calls[0]?.[0] as { to: string; subject: string; text: string }
+    expect(mail.to).toBe('shop@example.com')
+    expect(mail.subject).toMatch(/^\[.+\] 予約: 相談の予約 \d+月\d+日\(.\) 10:00–11:00$/)
+    expect(mail.text).toContain(`予約番号: ${row?.code}`)
+    expect(mail.text).toContain('数: 2\n\nお名前: 山田')
+    expect(mail.text).toContain(`/_admin/bookings/${row?.id}`)
     const page = await get(location)
     expect(page.headers.get('cache-control')).toBe('no-store')
     expect(page.headers.get('x-robots-tag')).toBe('noindex')
@@ -235,6 +242,12 @@ describe('public booking flow', () => {
     const cancelled = await cancel()
     expect(cancelled.status).toBe(303)
     expect(cancelled.headers.get('location')).toBe(`/_booking/${token}?cancelled`)
+    await test.flush()
+    const send = test.env.EMAIL.send as unknown as ReturnType<typeof vi.fn>
+    expect(send).toHaveBeenCalledOnce()
+    const mail = send.mock.calls[0]?.[0] as { subject: string; text: string }
+    expect(mail.subject).toContain('予約の取り消し: 相談の予約')
+    expect(mail.text).toContain('お客さんが予約を取り消しました。')
     const page = await (await get(`/_booking/${token}?cancelled`)).text()
     expect(page).toContain('予約を取り消しました。')
     expect(page).toContain('取り消し済み')

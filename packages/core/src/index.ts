@@ -39,6 +39,8 @@ export {
 } from './content/index.ts'
 export { buildBookingsCsv, buildSubmissionsCsv, type SubmissionCsvRow } from './forms/csv.ts'
 export {
+  type BookingNotificationInput,
+  buildBookingNotification,
   buildSubmissionNotification,
   type SubmissionNotification,
   type SubmissionNotificationInput,

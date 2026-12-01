@@ -3,6 +3,7 @@ import { addMinutes, bookingStart, canCancel, daysBetween, nowIn } from '@kanso/
 import type { Context } from 'hono'
 import type { AppEnv } from '../env.ts'
 import { bookingPagePath } from '../forms/booking.ts'
+import { notifyBooking } from '../forms/notify.ts'
 import { formatters } from './calendar.tsx'
 import { loadSiteContext } from './context.ts'
 
@@ -131,7 +132,8 @@ export async function cancelBooking(c: Context<AppEnv>, token: string) {
   c.header('cache-control', 'no-store')
   const site = await c.var.kanso.settings.site()
   try {
-    await c.var.kanso.bookings.cancelByToken(token, nowIn(site.timezone))
+    const cancelled = await c.var.kanso.bookings.cancelByToken(token, nowIn(site.timezone))
+    c.executionCtx.waitUntil(notifyBooking(c, cancelled.booking.id, 'cancelled'))
     return c.redirect(bookingPagePath(token, 'cancelled'), 303)
   } catch (error) {
     if (!(error instanceof KansoError)) throw error
