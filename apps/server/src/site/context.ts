@@ -21,6 +21,9 @@ export interface SiteRequestContext {
   /** Theme-wide settings for the active theme, validated with defaults applied. */
   themeSettings: SectionValues
   messages: SiteMessages
+  /** Settings that decide dates on the public site. */
+  locale: string
+  timeZone: string
   search: Pick<SiteMessages['search'], 'label' | 'placeholder' | 'button'>
   /** Admin-controlled extras emitted by every layout (favicon, verification, raw HTML). */
   siteExtras: SiteExtras
@@ -103,6 +106,8 @@ export async function loadSiteContext(kanso: Kanso, origin: string): Promise<Sit
     theme,
     themeSettings,
     messages,
+    locale: settings.locale,
+    timeZone: settings.timezone,
     search: {
       label: messages.search.label,
       placeholder: messages.search.placeholder,

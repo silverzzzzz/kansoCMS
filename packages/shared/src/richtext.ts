@@ -112,6 +112,14 @@ interface RichTextFormNode {
   }
 }
 
+/** The public calendar (Phase 19): a month table or a list of upcoming entries. */
+interface RichTextCalendarNode {
+  type: 'calendar'
+  attrs: {
+    view: 'month' | 'list'
+  }
+}
+
 type RichTextBlockNode =
   | RichTextParagraphNode
   | RichTextHeadingNode
@@ -123,6 +131,7 @@ type RichTextBlockNode =
   | RichTextImageNode
   | RichTextRawHtmlNode
   | RichTextFormNode
+  | RichTextCalendarNode
 
 const textNodeSchema = z.object({
   type: z.literal('text'),
@@ -213,6 +222,13 @@ const formNodeSchema = z.object({
   attrs: z.object({ slug: slugSchema }),
 })
 
+export const CALENDAR_VIEWS = ['month', 'list'] as const
+
+const calendarNodeSchema = z.object({
+  type: z.literal('calendar'),
+  attrs: z.object({ view: z.enum(CALENDAR_VIEWS).default('month') }).default({ view: 'month' }),
+})
+
 blockNodeSchema = z.discriminatedUnion('type', [
   paragraphNodeSchema,
   headingNodeSchema,
@@ -224,6 +240,7 @@ blockNodeSchema = z.discriminatedUnion('type', [
   imageNodeSchema,
   rawHtmlNodeSchema,
   formNodeSchema,
+  calendarNodeSchema,
 ])
 
 export const richTextNodeSchema = z.discriminatedUnion('type', [
@@ -240,6 +257,7 @@ export const richTextNodeSchema = z.discriminatedUnion('type', [
   imageNodeSchema,
   rawHtmlNodeSchema,
   formNodeSchema,
+  calendarNodeSchema,
 ])
 export type RichTextNode = z.infer<typeof richTextNodeSchema>
 

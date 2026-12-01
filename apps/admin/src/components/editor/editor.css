@@ -71,7 +71,8 @@
 }
 
 /* Toolbar controls. Text fields use .admin-field (styles.css) and the body uses the frame below. */
-:is(.editor-frame, .editor-selection-menu) :is(button, select, summary):focus-visible {
+:is(.editor-frame, .editor-selection-menu)
+:is(button, select:not(.admin-field), summary):focus-visible {
   outline: 2px solid var(--color-neutral-700);
   outline-offset: -2px;
 }
@@ -212,6 +213,21 @@
 .editor-form-controls {
   flex-wrap: wrap;
   justify-content: space-between;
+}
+
+.editor-calendar-view {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editor-calendar-view label {
+  margin: 0;
+}
+
+.editor-calendar-view select {
+  min-block-size: 2rem;
+  padding-inline: 0.25rem;
 }
 
 .editor-form-controls .editor-form-block {

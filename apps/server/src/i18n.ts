@@ -35,6 +35,17 @@ export type SiteMessages = {
     rateLimited: string
   }
   validation: SubmissionMessages
+  calendar: {
+    previous: string
+    next: string
+    closed: string
+    allDay: string
+    specialHours: string
+    /** Heading of the list below the month table. */
+    monthList: string
+    noEntries: string
+    upcoming: string
+  }
 }
 
 export const en: SiteMessages = {
@@ -82,6 +93,16 @@ export const en: SiteMessages = {
     rateLimited: 'Too many submissions. Please wait a few minutes and try again.',
   },
   validation: DEFAULT_SUBMISSION_MESSAGES,
+  calendar: {
+    previous: 'Previous month',
+    next: 'Next month',
+    closed: 'Closed',
+    allDay: 'All day',
+    specialHours: 'Special hours',
+    monthList: 'This month',
+    noEntries: 'Nothing scheduled.',
+    upcoming: 'Upcoming',
+  },
 }
 
 export const ja: SiteMessages = {
@@ -142,6 +163,16 @@ export const ja: SiteMessages = {
     email: 'メールアドレスの形式が正しくありません',
     tel: '電話番号の形式が正しくありません',
     select: '選択肢から選んでください',
+  },
+  calendar: {
+    previous: '前の月',
+    next: '次の月',
+    closed: '休み',
+    allDay: '終日',
+    specialHours: '特別営業',
+    monthList: 'この月の予定',
+    noEntries: '予定はありません。',
+    upcoming: 'これからの予定',
   },
 }
 

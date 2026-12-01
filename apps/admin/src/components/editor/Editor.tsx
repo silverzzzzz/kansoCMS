@@ -5,6 +5,7 @@ import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ImageView } from './BlockViews.tsx'
+import { CalendarBlock } from './CalendarBlock.ts'
 import { isAllowedLink } from './commands.ts'
 import { FormBlock } from './FormBlock.ts'
 import { imageTransfers } from './image-transfer.ts'
@@ -86,6 +87,7 @@ export function Editor({
       LinkSelection,
       RawHtml,
       FormBlock,
+      CalendarBlock,
       imageTransfers(
         setUploadError,
         (pending) => callbacks.current.onUploadingChange?.(pending),

@@ -17,6 +17,7 @@ import { submitForm } from '../forms/submit.ts'
 import { resolveMessages } from '../i18n.ts'
 import { siteCache } from '../middleware/cache.ts'
 import { pageviews } from '../middleware/pageviews.ts'
+import { prepareCalendars } from './calendar.tsx'
 import { loadSiteContext, type SiteRequestContext } from './context.ts'
 import { feedResponse, robotsResponse, sitemapResponse } from './feeds.ts'
 import { draftValues, type FormState, formSlugsIn, prepareForms } from './forms.tsx'
@@ -473,7 +474,13 @@ async function notFound(c: Context<AppEnv>) {
       const sections = await prepareSections(c.var.kanso, ctx.theme, custom.sectionsJson)
       body = <SectionsBody sections={sections} formatDate={ctx.formatDate} />
     } else {
-      const prepared = await prepareForms(c, custom.bodyHtml, '/404', undefined, ctx.messages.form)
+      const prepared = await prepareForms(
+        c,
+        await prepareCalendars(c, custom.bodyHtml, ctx),
+        '/404',
+        undefined,
+        ctx.messages.form,
+      )
       const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
       body = (
         <article class="page">

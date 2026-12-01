@@ -52,6 +52,27 @@ export function HtmlView({ node, updateAttributes }: NodeViewProps) {
   )
 }
 
+export function CalendarView({ node, updateAttributes }: NodeViewProps) {
+  const id = useId()
+  return (
+    <NodeViewWrapper className="editor-node-controls editor-form-controls" contentEditable={false}>
+      <span className="editor-form-block">カレンダー</span>
+      <span className="editor-calendar-view">
+        <label htmlFor={id}>表示</label>
+        <select
+          id={id}
+          className="admin-field"
+          value={node.attrs.view === 'list' ? 'list' : 'month'}
+          onChange={(event) => updateAttributes({ view: event.target.value })}
+        >
+          <option value="month">月の表</option>
+          <option value="list">これからの予定の一覧</option>
+        </select>
+      </span>
+    </NodeViewWrapper>
+  )
+}
+
 export function FormView({ node, updateAttributes }: NodeViewProps) {
   const [open, setOpen] = useState(false)
   return (

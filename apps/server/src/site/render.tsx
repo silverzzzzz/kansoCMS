@@ -13,6 +13,7 @@ import { raw } from 'hono/html'
 import type { Child } from 'hono/jsx'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { AppEnv } from '../env.ts'
+import { prepareCalendars } from './calendar.tsx'
 import { loadSiteContext, type SiteRequestContext } from './context.ts'
 import { type FormState, prepareForms } from './forms.tsx'
 import { withResponsiveImages } from './images.tsx'
@@ -41,7 +42,13 @@ export async function renderPage(c: Context<AppEnv>, page: Page, options: Render
     : null
   const prepared = sections
     ? { html: '', scripts: [] as string[] }
-    : await prepareForms(c, page.bodyHtml, ownPath, options.form, ctx.messages.form)
+    : await prepareForms(
+        c,
+        await prepareCalendars(c, page.bodyHtml, ctx),
+        ownPath,
+        options.form,
+        ctx.messages.form,
+      )
   const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
   const ogMedia = page.ogMediaId ? await c.var.kanso.media.find(page.ogMediaId) : null
   const ancestors =
@@ -126,7 +133,13 @@ export async function renderPost(
   const ctx = options.ctx ?? (await loadSiteContext(c.var.kanso, c.env.SITE_URL))
   const ownPath = `/${type.slug}/${post.slug}`
   const ownUrl = absoluteUrl(ctx.origin, ownPath)
-  const prepared = await prepareForms(c, post.bodyHtml, ownPath, options.form, ctx.messages.form)
+  const prepared = await prepareForms(
+    c,
+    await prepareCalendars(c, post.bodyHtml, ctx),
+    ownPath,
+    options.form,
+    ctx.messages.form,
+  )
   const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
   const [fields, related] = await Promise.all([
     preparePostFields(c.var.kanso, type.fieldsJson, post.fieldsJson),

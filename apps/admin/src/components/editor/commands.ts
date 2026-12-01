@@ -150,6 +150,18 @@ export const commands: EditorCommand[] = [
     run: (_, open) => open('form'),
   },
   {
+    id: 'calendar',
+    label: 'カレンダー',
+    group: 'insert',
+    icon: 'M4 5h16v16H4Zm0 5h16M8 3v4m8-4v4',
+    run: (e) =>
+      e
+        .chain()
+        .focus()
+        .insertContent({ type: 'calendar', attrs: { view: 'month' } })
+        .run(),
+  },
+  {
     id: 'rawHtml',
     label: 'HTML ブロック',
     group: 'insert',

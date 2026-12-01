@@ -20,6 +20,7 @@ function textFromNode(node: RichTextNode): string {
     case 'horizontalRule':
     case 'image':
     case 'form':
+    case 'calendar':
     case 'rawHtml':
       return ''
   }
