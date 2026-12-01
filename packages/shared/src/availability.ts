@@ -323,6 +323,9 @@ export function bookingAvailability(input: AvailabilityInput): AvailabilityDay[]
   return days
 }
 
+/** The marks of a booking calendar; pages read the words out (`levels`) beside them. */
+export const AVAILABILITY_MARKS = { open: '○', few: '△', full: '×', closed: '－' } as const
+
 /**
  * How full a day looks at a glance (the ○△× of a booking calendar): `few`
  * once a quarter or less of its places are left.

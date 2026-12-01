@@ -1,5 +1,6 @@
 import type { Kanso } from '@kanso/core'
 import {
+  AVAILABILITY_MARKS,
   type AvailabilityDay,
   type AvailableSlot,
   addDays,
@@ -31,6 +32,7 @@ import type { SiteMessages } from '../i18n.ts'
 import { type Formatters, formatters } from './calendar.tsx'
 import type { SiteRequestContext } from './context.ts'
 import { FormFields, Honeypot, splitErrors } from './forms.tsx'
+import { BOOKING_PARAM } from './query-params.ts'
 
 /**
  * The visitor's side of a booking form (Phase 20 T121), in place of the form
@@ -38,10 +40,7 @@ import { FormFields, Honeypot, splitErrors } from './forms.tsx'
  * (`?booking=<form>&date=…&time=…`), and the last steps are posted forms.
  * Pages showing it are never cached, so the places shown are current.
  */
-export const BOOKING_PARAM = 'booking'
-
-/** The ○△×- of a booking calendar; the words are read out instead. */
-const MARKS = { open: '○', few: '△', full: '×', closed: '－' } as const
+const MARKS = AVAILABILITY_MARKS
 
 type Availability = Awaited<ReturnType<Kanso['bookings']['availability']>>
 type Messages = SiteMessages['booking']

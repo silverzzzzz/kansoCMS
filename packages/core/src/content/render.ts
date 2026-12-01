@@ -114,9 +114,14 @@ function renderNode(node: RichTextNode, options: RenderOptions): string {
       return renderImage(node)
     case 'form':
       return `<div data-kanso-form="${escapeAttr(node.attrs.slug)}"></div>`
-    case 'calendar':
+    case 'calendar': {
       // Filled in when the page is served (apps/server/src/site/calendar.tsx).
-      return `<div data-kanso-calendar="${node.attrs.view === 'list' ? 'list' : 'month'}"></div>`
+      if (node.attrs.view === 'list') return '<div data-kanso-calendar="list"></div>'
+      const booking = node.attrs.booking
+      return booking
+        ? `<div data-kanso-calendar="month" data-kanso-booking="${escapeAttr(booking)}"></div>`
+        : '<div data-kanso-calendar="month"></div>'
+    }
     case 'rawHtml':
       if (!options.allowRawHtml) {
         throw KansoError.forbidden('Raw HTML blocks are not allowed')

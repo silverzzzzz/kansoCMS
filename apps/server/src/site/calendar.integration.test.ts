@@ -16,7 +16,7 @@ function calendarDoc(view: 'month' | 'list') {
     type: 'doc' as const,
     content: [
       { type: 'paragraph' as const, content: [{ type: 'text' as const, text: '営業日のご案内' }] },
-      { type: 'calendar' as const, attrs: { view } },
+      { type: 'calendar' as const, attrs: { view, booking: null } },
     ],
   }
 }

@@ -821,3 +821,43 @@ a.kanso-booking__option:focus-visible {
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
+
+/* Booking marks on a calendar month table (Phase 20 T124). */
+.kanso-calendar__availability {
+  display: block;
+  margin-block-start: 0.125rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.kanso-calendar__availability.is-open,
+.kanso-calendar__availability.is-few {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.kanso-calendar__availability-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kanso-calendar__availability-link:hover,
+.kanso-calendar__availability-link:focus-visible {
+  text-decoration: underline;
+}
+
+.kanso-calendar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 40rem) {
+  .kanso-calendar__availability {
+    text-align: center;
+  }
+}

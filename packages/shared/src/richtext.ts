@@ -117,6 +117,8 @@ interface RichTextCalendarNode {
   type: 'calendar'
   attrs: {
     view: 'month' | 'list'
+    /** Month table only: the booking form whose places it marks ○△× (Phase 20). */
+    booking: string | null
   }
 }
 
@@ -226,7 +228,12 @@ export const CALENDAR_VIEWS = ['month', 'list'] as const
 
 const calendarNodeSchema = z.object({
   type: z.literal('calendar'),
-  attrs: z.object({ view: z.enum(CALENDAR_VIEWS).default('month') }).default({ view: 'month' }),
+  attrs: z
+    .object({
+      view: z.enum(CALENDAR_VIEWS).default('month'),
+      booking: slugSchema.nullable().default(null),
+    })
+    .default({ view: 'month', booking: null }),
 })
 
 blockNodeSchema = z.discriminatedUnion('type', [

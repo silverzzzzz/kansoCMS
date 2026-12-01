@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { type NodeViewProps, NodeViewWrapper } from '@tiptap/react'
 import { useId, useState } from 'react'
+import { calendarSettingsQuery, formsListQuery } from '../../api/queries.ts'
 import { FormPicker } from '../forms/FormPicker.tsx'
 
 export function ImageView({ node, updateAttributes }: NodeViewProps) {
@@ -54,6 +56,15 @@ export function HtmlView({ node, updateAttributes }: NodeViewProps) {
 
 export function CalendarView({ node, updateAttributes }: NodeViewProps) {
   const id = useId()
+  const bookingId = useId()
+  const month = node.attrs.view !== 'list'
+  const booking: string | null = node.attrs.booking ?? null
+  // Booking forms exist only with the calendar on; the choice appears with them.
+  const calendarOn = useQuery(calendarSettingsQuery).data?.enabled === true
+  const bookingForms = (
+    useQuery({ ...formsListQuery, enabled: calendarOn }).data?.items ?? []
+  ).filter((form) => form.kind === 'booking')
+  const showBooking = month && (booking !== null || (calendarOn && bookingForms.length > 0))
   return (
     <NodeViewWrapper className="editor-node-controls editor-form-controls" contentEditable={false}>
       <span className="editor-form-block">カレンダー</span>
@@ -62,13 +73,34 @@ export function CalendarView({ node, updateAttributes }: NodeViewProps) {
         <select
           id={id}
           className="admin-field"
-          value={node.attrs.view === 'list' ? 'list' : 'month'}
+          value={month ? 'month' : 'list'}
           onChange={(event) => updateAttributes({ view: event.target.value })}
         >
           <option value="month">月の表</option>
           <option value="list">これからの予定の一覧</option>
         </select>
       </span>
+      {showBooking && (
+        <span className="editor-calendar-view">
+          <label htmlFor={bookingId}>予約の空き</label>
+          <select
+            id={bookingId}
+            className="admin-field"
+            value={booking ?? ''}
+            onChange={(event) => updateAttributes({ booking: event.target.value || null })}
+          >
+            <option value="">出さない</option>
+            {bookingForms.map((form) => (
+              <option key={form.id} value={form.slug}>
+                {form.name}
+              </option>
+            ))}
+            {booking !== null && !bookingForms.some((form) => form.slug === booking) && (
+              <option value={booking}>{booking} (予約フォームが見つかりません)</option>
+            )}
+          </select>
+        </span>
+      )}
     </NodeViewWrapper>
   )
 }

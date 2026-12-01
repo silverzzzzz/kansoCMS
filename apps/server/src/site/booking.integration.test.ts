@@ -295,6 +295,55 @@ describe('public booking flow', () => {
     expect((await from('203.0.113.8')).status).toBe(303)
   })
 
+  it('marks a calendar block with the places of a booking form', async () => {
+    const consult = await bookingPage('consult', { durationMinutes: 60, intervalMinutes: 60 })
+    for (const startTime of ['10:00', '11:00']) {
+      await test.kanso.bookings.create(
+        consult,
+        {
+          startDate: day,
+          endDate: day,
+          startTime,
+          endTime: startTime === '10:00' ? '11:00' : '12:00',
+          staffId: null,
+          calendarEntryId: null,
+          quantity: 1,
+        },
+        {
+          values: { name: '山田' },
+          meta: { ip: null, userAgent: null, referrer: null, country: null },
+        },
+      )
+    }
+    const calendar = (booking: string) => ({ type: 'calendar', attrs: { view: 'month', booking } })
+    const page = (slug: string, content: unknown[]) =>
+      test.kanso.pages.create(
+        { slug, title: slug, status: 'published', bodyJson: { type: 'doc', content } as never },
+        context,
+      )
+    await page('hours', [calendar('consult'), calendar('no-such-form')])
+    await page('reserve-here', [calendar('consult'), { type: 'form', attrs: { slug: 'consult' } }])
+    const month = `?calendar=${day.slice(0, 7)}`
+
+    const hours = await get(`/hours${month}`)
+    expect(hours.headers.get('cache-control')).toBe('no-store')
+    const hoursHtml = await hours.text()
+    // The booked-out day, once: the other table names no booking form and shows no marks.
+    expect(hoursHtml.match(/kanso-calendar__availability is-full/g)).toHaveLength(1)
+    expect(hoursHtml).toContain('<span class="visually-hidden">満席</span>')
+    expect(hoursHtml).toContain('class="kanso-calendar__legend"')
+    // The booking form is elsewhere, so the days are not links.
+    expect(hoursHtml).not.toContain('?booking=consult')
+
+    const here = await (await get(`/reserve-here${month}`)).text()
+    // A free day of the same month links to the form's time step; the full day does not.
+    const free = addDays(day, 1).startsWith(day.slice(0, 7)) ? addDays(day, 1) : addDays(day, -1)
+    expect(here).toContain(
+      `href="/reserve-here?booking=consult&amp;date=${free}#kanso-booking-consult"`,
+    )
+    expect(here).not.toContain(`date=${day}#kanso-booking-consult`)
+  })
+
   it('takes nothing while the calendar is off, and not through the JSON API', async () => {
     await bookingPage('consult', {})
     const json = await test.request('/api/v1/public/forms/consult/submissions', {

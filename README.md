@@ -21,7 +21,8 @@ A minimal, WordPress-shaped CMS that runs entirely on Cloudflare (Workers + D1 +
 - Cookie-less analytics (daily D1 aggregation) and an activity log of every admin mutation
 - A daily Cron Trigger that empties trash older than 30 days and removes expired links and sessions
 - A calendar of events, closed days and opening hours, managed in the admin and placed in any page or post (optional, off until switched on)
-- Full-site JSON export/import — content, menus, redirects, form definitions and calendar entries move between installs by slug in requests small enough for the Workers Free plan; media is referenced by key, not embedded
+- Bookings on top of the calendar: time slots (optionally with staff), whole days or seats at events, booked on the public page without JavaScript and never over capacity, with a cancel link instead of customer email, and a bookings screen, CSV and shop notifications in the admin
+- Full-site JSON export/import — content, menus, redirects, form definitions, staff and calendar entries move between installs by slug in requests small enough for the Workers Free plan; media is referenced by key, not embedded
 - One `wrangler deploy`, no servers, no Node runtime in production
 
 Design notes live in [docs/architecture.md](docs/architecture.md) and the per-task decisions in
@@ -230,6 +231,32 @@ links (12 months back and 24 ahead, `rel="nofollow"`), styled by `public/themes/
 both themes. The entries are also in the API (`GET /api/v1/calendar/entries?from=&to=` with a
 read key) and in the export.
 
+### Bookings
+
+Bookings come with the calendar: while it is off there is no 予約 menu and booking forms take
+nothing. Choose **予約** as the kind when you create a form under **フォーム**, then its shape: time
+slots (a length and a step, and either a number of places at the same time or staff the visitor
+chooses from, with 指名なし for whoever is free first), whole days (units per day, longest stay)
+or seats at calendar events (each event names the form and its places under **カレンダー**). Each
+form also sets the largest party, how far ahead and how late bookings are taken, the
+cancellation deadline and whether a booking is confirmed at once or waits for the shop. Staff
+live under **予約 → 担当者**, with their own weekly hours inside the shop's.
+
+Put the form block into a page. Visitors pick a date from a month marked ○△×－, then a time
+(and staff), the days or an event, fill in the form's fields and confirm, all as plain HTML
+without JavaScript. The places are checked inside the statement that stores the booking, so
+visitors booking at once cannot overbook. A booking lands on its own page, `/_booking/<token>`,
+with its number, its state and a cancel button until the deadline; no email goes to the
+visitor, so that page is what they keep (only a hash of the token is stored). A month calendar
+block can mark a booking form's places too (its 予約の空き setting). Pages with either are never
+cached.
+
+The shop gets an email for each booking and each cancellation through the link, sent to the
+form's recipients like form notifications. Under **予約** the admin shows a month of bookings as
+a list or a calendar, confirms or cancels them and downloads a CSV; the dashboard lists the next
+seven days. The API has `GET /api/v1/bookings?from=&to=`, `GET /api/v1/bookings/export.csv` and
+`GET/PATCH /api/v1/bookings/:id`. Like form submissions, bookings are not in the export.
+
 ### Form notifications (email)
 
 Manage forms under **管理画面 → フォーム**. Each form has its own field definitions and a
@@ -432,15 +459,15 @@ or posts.
   Copy the bucket with any S3-compatible tool (for example `rclone sync`) if you need an
   off-site copy. Deleting a media item in the admin deletes its R2 objects for good.
 - **Content as a file.** **ツール → エクスポート** gives a JSON file of the content, menus,
-  redirects, form definitions and calendar entries (optionally settings) that can be imported
-  into any install.
+  redirects, form definitions, staff and calendar entries (optionally settings) that can be
+  imported into any install.
   It is the way to move a site or keep a readable copy; it does not carry users, API keys, form
-  submissions or files.
+  submissions, bookings or files.
 - **Daily backups.** The daily run also writes that JSON, settings included, to the R2 bucket
   under `backups/` (`kanso-YYYYMMDD-HHMMSS.json`, UTC) and keeps the newest 7. Administrators
   find them under **ツール → バックアップ**, can download one or take one now, and restore by
   importing the file. `/media/*` serves only `media/` keys, so backups are never public. They
-  cover the same things as the export, not files, users or submissions: Time Travel stays the
+  cover the same things as the export, not files, users, submissions or bookings: Time Travel stays the
   full recovery point for the database.
 - **Mistakes in the editor.** A deleted page or post waits in the trash for 30 days, and every
   save keeps the previous version among the latest 20 revisions.

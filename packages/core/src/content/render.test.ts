@@ -198,3 +198,27 @@ describe('renderRichText', () => {
     }
   })
 })
+
+describe('calendar blocks', () => {
+  it('leave a placeholder, with the booking form whose places a month table marks', () => {
+    const doc = richTextDocSchema.parse({
+      type: 'doc',
+      content: [
+        { type: 'calendar' },
+        { type: 'calendar', attrs: { view: 'list', booking: 'cut' } },
+        { type: 'calendar', attrs: { view: 'month', booking: 'cut' } },
+      ],
+    })
+    expect(renderRichText(doc, { allowRawHtml: false })).toBe(
+      '<div data-kanso-calendar="month"></div>' +
+        '<div data-kanso-calendar="list"></div>' +
+        '<div data-kanso-calendar="month" data-kanso-booking="cut"></div>',
+    )
+    expect(
+      richTextDocSchema.safeParse({
+        type: 'doc',
+        content: [{ type: 'calendar', attrs: { booking: '"><script>' } }],
+      }).success,
+    ).toBe(false)
+  })
+})
