@@ -150,6 +150,8 @@ describe('calendar API', () => {
       endTime: null,
       url: null,
       published: false,
+      bookingFormId: null,
+      capacity: null,
     })
     const range = { from: '2026-12-01', to: '2026-12-31' }
     expect(await test.kanso.calendar.list(range)).toHaveLength(1)

@@ -1,4 +1,9 @@
-import type { FormField, SubmissionValues } from '@kanso/shared'
+import {
+  type BookingSettings,
+  FORM_KINDS,
+  type FormField,
+  type SubmissionValues,
+} from '@kanso/shared'
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { timestamps } from './_columns.ts'
@@ -18,6 +23,9 @@ export const forms = sqliteTable('forms', {
   successMessage: text('success_message').notNull().default(''),
   redirectUrl: text('redirect_url'),
   turnstile: integer('turnstile', { mode: 'boolean' }).notNull().default(false),
+  /** `booking` forms take reservations (Phase 20) with the settings in `booking_json`. */
+  kind: text('kind', { enum: FORM_KINDS }).notNull().default('contact'),
+  bookingJson: text('booking_json', { mode: 'json' }).$type<BookingSettings | null>(),
   ...timestamps,
 })
 

@@ -1,8 +1,11 @@
 import {
+  type BookingSettings,
+  bookingSettingsSchema,
   type CreateFormInput,
   createFormSchema,
   type FORM_FIELD_TYPES,
   type FormField,
+  type FormKind,
 } from '@kanso/shared'
 import type { FormItem } from '../api/queries.ts'
 
@@ -14,6 +17,9 @@ export type FormDraft = {
   notifyTo: string
   turnstile: boolean
   fields: FormField[]
+  kind: FormKind
+  /** Kept while the form is a contact form, so switching back and forth loses nothing. */
+  booking: BookingSettings
 }
 
 type FormFieldType = (typeof FORM_FIELD_TYPES)[number]
@@ -57,6 +63,8 @@ export function emptyDraft(): FormDraft {
     notifyTo: '',
     turnstile: false,
     fields: [newField('text', [])],
+    kind: 'contact',
+    booking: bookingSettingsSchema.parse({}),
   }
 }
 
@@ -69,6 +77,8 @@ export function draftFromForm(form: FormItem): FormDraft {
     notifyTo: form.notifyTo,
     turnstile: form.turnstile,
     fields: form.fieldsJson,
+    kind: form.kind,
+    booking: form.bookingJson ?? bookingSettingsSchema.parse({}),
   }
 }
 
@@ -120,6 +130,7 @@ export function validateFormDraft(
   const result = createFormSchema.safeParse({
     ...draft,
     redirectUrl: draft.redirectUrl.trim() === '' ? null : draft.redirectUrl,
+    booking: draft.kind === 'booking' ? draft.booking : null,
   })
   if (result.success) return { ok: true, data: result.data }
 

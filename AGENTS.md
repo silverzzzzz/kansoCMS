@@ -120,9 +120,9 @@ Run everything from the repository root.
 ### Moving local content
 
 The user does this in the admin after setup: ツール → エクスポート locally, ツール → インポート
-in production. Content, menus, redirects, form definitions and calendar entries move (site
-settings optionally);
-image files, users, API keys and form submissions do not. Image references whose R2 key is
+in production. Content, menus, redirects, form definitions (with booking settings), staff and
+calendar entries move (site settings optionally); image files, users, API keys, form
+submissions and bookings do not. Image references whose R2 key is
 missing in production are cleared and listed as warnings, so those images must be uploaded again.
 
 ### Updating a deployment

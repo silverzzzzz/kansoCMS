@@ -53,6 +53,11 @@ function FormsPage() {
                       >
                         {item.name}
                       </Link>
+                      {item.kind === 'booking' && (
+                        <span className="ml-2 border border-neutral-300 px-1.5 py-0.5 text-xs text-neutral-700">
+                          予約
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-neutral-600">
                       <code>{item.slug}</code>

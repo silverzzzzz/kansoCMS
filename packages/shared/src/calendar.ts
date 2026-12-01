@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { isCalendarDate } from './dates.ts'
-import { redirectUrlSchema } from './forms.ts'
+import { redirectUrlSchema } from './urls.ts'
 
 export { isCalendarDate }
 
@@ -100,6 +100,10 @@ export const calendarEntryInputSchema = z
     url: redirectUrlSchema.nullable().default(null),
     /** Unpublished entries are visible in the admin only. */
     published: z.boolean().default(true),
+    /** Events only: the booking form that takes reservations for it (Phase 20). */
+    bookingFormId: z.number().int().positive().nullable().default(null),
+    /** Places for those reservations. */
+    capacity: z.number().int().min(1).max(10_000).nullable().default(null),
   })
   .superRefine((entry, ctx) => {
     const span = daysBetween(entry.startDate, entry.endDate)
@@ -115,6 +119,9 @@ export const calendarEntryInputSchema = z
         path: ['endDate'],
         message: `An entry spans at most ${CALENDAR_ENTRY_MAX_DAYS} days`,
       })
+    }
+    if (entry.kind === 'event' && entry.bookingFormId !== null && entry.capacity === null) {
+      ctx.addIssue({ code: 'custom', path: ['capacity'], message: 'Give the number of places' })
     }
     if (entry.kind === 'event' && !entry.title) {
       ctx.addIssue({ code: 'custom', path: ['title'], message: 'An event needs a title' })
@@ -148,6 +155,8 @@ export const calendarEntryInputSchema = z
       allDay: entry.kind === 'event' ? entry.allDay : true,
       startTime: timed ? entry.startTime : null,
       endTime: timed ? entry.endTime : null,
+      bookingFormId: entry.kind === 'event' ? entry.bookingFormId : null,
+      capacity: entry.kind === 'event' && entry.bookingFormId !== null ? entry.capacity : null,
     }
   })
 export type CalendarEntryInput = z.input<typeof calendarEntryInputSchema>

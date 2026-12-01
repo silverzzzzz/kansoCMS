@@ -6,8 +6,9 @@ import {
 } from '@kanso/shared'
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
-import { calendarEntries, settings } from '../db/schema/index.ts'
+import { calendarEntries, forms, settings } from '../db/schema/index.ts'
 import { KansoError } from '../errors.ts'
+import { takesEventBookings } from './forms.ts'
 
 type Row = typeof calendarEntries.$inferSelect
 
@@ -24,6 +25,8 @@ function toEntry(row: Row): CalendarEntry {
     endTime: row.endTime,
     url: row.url,
     published: row.published,
+    bookingFormId: row.bookingFormId,
+    capacity: row.capacity,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -39,6 +42,20 @@ export function calendarService(db: Db) {
     const row = await db.query.calendarEntries.findFirst({ where: eq(calendarEntries.id, id) })
     if (!row) throw KansoError.notFound('Calendar entry')
     return toEntry(row)
+  }
+
+  /** An event may take bookings only through a booking form for events. */
+  async function checkBookingForm(values: CalendarEntryValues) {
+    if (values.bookingFormId === null) return
+    const form = await db.query.forms.findFirst({
+      columns: { kind: true, bookingJson: true },
+      where: eq(forms.id, values.bookingFormId),
+    })
+    if (!form || !takesEventBookings(form)) {
+      throw KansoError.validation('Invalid calendar entry', [
+        { path: 'bookingFormId', message: 'Choose a booking form for events' },
+      ])
+    }
   }
 
   return {
@@ -74,12 +91,14 @@ export function calendarService(db: Db) {
     get,
 
     async create(values: CalendarEntryValues): Promise<CalendarEntry> {
+      await checkBookingForm(values)
       const [row] = await db.insert(calendarEntries).values(values).returning()
       if (!row) throw new Error('Calendar insert did not return a row')
       return toEntry(row)
     },
 
     async update(id: number, values: CalendarEntryValues): Promise<CalendarEntry> {
+      await checkBookingForm(values)
       const [row] = await db
         .update(calendarEntries)
         .set({ ...values, updatedAt: new Date() })

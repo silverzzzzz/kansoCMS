@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { bookingSettingsSchema, FORM_KINDS } from './booking.ts'
 import { isCalendarDate } from './dates.ts'
 import { listQuerySchema } from './query.ts'
 import { slugSchema } from './slug.ts'
+import { redirectUrlSchema } from './urls.ts'
 
 export const FORM_FIELD_TYPES = [
   'text',
@@ -147,19 +149,7 @@ export function notifyToAddresses(value: string): string[] {
     .filter(Boolean)
 }
 
-export const redirectUrlSchema = z
-  .string()
-  .trim()
-  .max(2000)
-  .refine((value) => {
-    if (value.startsWith('/')) return !value.startsWith('//')
-    try {
-      const url = new URL(value)
-      return url.protocol === 'http:' || url.protocol === 'https:'
-    } catch {
-      return false
-    }
-  }, 'Use an http(s) URL or a path beginning with /')
+export { redirectUrlSchema }
 
 // Defaults live only on the create schema: in zod 4, `.partial()` keeps applying
 // `.default()`, which would turn every PATCH into a reset of the omitted fields.
@@ -171,6 +161,9 @@ export const formFieldsSchema = z.object({
   successMessage: z.string().trim().max(1000),
   redirectUrl: redirectUrlSchema.nullable(),
   turnstile: z.boolean(),
+  /** `booking` forms take a reservation (Phase 20); `booking` holds its settings. */
+  kind: z.enum(FORM_KINDS),
+  booking: bookingSettingsSchema.nullable(),
 })
 
 export const createFormSchema = formFieldsSchema.extend({
@@ -178,6 +171,9 @@ export const createFormSchema = formFieldsSchema.extend({
   successMessage: formFieldsSchema.shape.successMessage.default(''),
   redirectUrl: formFieldsSchema.shape.redirectUrl.default(null),
   turnstile: formFieldsSchema.shape.turnstile.default(false),
+  // Optional rather than defaulted, so existing callers need not name them; the service fills them in.
+  kind: formFieldsSchema.shape.kind.optional(),
+  booking: formFieldsSchema.shape.booking.optional(),
 })
 export const updateFormSchema = formFieldsSchema.partial()
 

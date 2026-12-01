@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { redirectUrlSchema } from './forms.ts'
 import { isReservedSlug } from './slug.ts'
+import { redirectUrlSchema } from './urls.ts'
 
 /** 301/302 forward to `to`; 410 says the path is gone for good and has no target (`to` is ''). */
 export const REDIRECT_STATUSES = [301, 302, 410] as const

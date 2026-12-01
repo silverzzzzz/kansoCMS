@@ -1,9 +1,4 @@
-import {
-  CALENDAR_RANGES_PER_DAY,
-  type CalendarSettings,
-  type DayHours,
-  type Weekday,
-} from '@kanso/shared'
+import type { CalendarSettings } from '@kanso/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../../api/client.ts'
@@ -14,101 +9,7 @@ import { SaveBar } from '../editing/SaveBar.tsx'
 import { useEditorSave } from '../editing/useEditorSave.ts'
 import { SelectField } from '../fields.tsx'
 import { Button } from '../ui.tsx'
-import { orderedWeekdays, WEEKDAY_LABELS } from './labels.ts'
-
-const smallButton =
-  'border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:border-neutral-950'
-
-function DayRow({
-  weekday,
-  day,
-  onChange,
-}: {
-  weekday: Weekday
-  day: DayHours
-  onChange: (day: DayHours) => void
-}) {
-  const label = `${WEEKDAY_LABELS[weekday]}曜日`
-  return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
-      <span className="w-14 pt-1.5 text-sm font-medium text-neutral-800">{label}</span>
-      <label className="flex items-center gap-2 pt-1.5 text-sm text-neutral-800">
-        <input
-          type="checkbox"
-          checked={day.closed}
-          onChange={(event) => onChange({ ...day, closed: event.target.checked })}
-        />
-        定休日
-      </label>
-      {!day.closed && (
-        <div className="min-w-0 flex-1 space-y-2">
-          {day.ranges.map((range, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a range has no identity besides its place
-            <div key={index} className="flex flex-wrap items-center gap-2">
-              <input
-                type="time"
-                aria-label={`${label}の${index + 1}つ目の開始`}
-                className="admin-field px-2 py-1.5 text-sm"
-                value={range.start}
-                required
-                onChange={(event) =>
-                  onChange({
-                    ...day,
-                    ranges: day.ranges.map((item, i) =>
-                      i === index ? { ...item, start: event.target.value } : item,
-                    ),
-                  })
-                }
-              />
-              <span aria-hidden="true">–</span>
-              <input
-                type="time"
-                aria-label={`${label}の${index + 1}つ目の終了`}
-                className="admin-field px-2 py-1.5 text-sm"
-                value={range.end}
-                required
-                onChange={(event) =>
-                  onChange({
-                    ...day,
-                    ranges: day.ranges.map((item, i) =>
-                      i === index ? { ...item, end: event.target.value } : item,
-                    ),
-                  })
-                }
-              />
-              <button
-                type="button"
-                className={smallButton}
-                aria-label={`${label}の${index + 1}つ目の時間帯を削除`}
-                onClick={() =>
-                  onChange({ ...day, ranges: day.ranges.filter((_, i) => i !== index) })
-                }
-              >
-                削除
-              </button>
-            </div>
-          ))}
-          {day.ranges.length < CALENDAR_RANGES_PER_DAY && (
-            <button
-              type="button"
-              className={smallButton}
-              aria-label={`${label}に時間帯を追加`}
-              onClick={() => {
-                const last = day.ranges.at(-1)
-                const next = last
-                  ? { start: last.end, end: last.end < '23:00' ? '23:00' : '23:59' }
-                  : { start: '10:00', end: '18:00' }
-                onChange({ ...day, ranges: [...day.ranges, next] })
-              }}
-            >
-              ＋ 時間帯
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
+import { WeeklyHoursEditor } from './WeeklyHoursEditor.tsx'
 
 function SettingsForm({ initial }: { initial: CalendarSettings }) {
   const queryClient = useQueryClient()
@@ -179,18 +80,12 @@ function SettingsForm({ initial }: { initial: CalendarSettings }) {
           曜日ごとの営業時間です。1 日に 3
           つまで時間帯を分けられます。時間帯を入れない日は、営業日として扱い、時間は表示しません。臨時休業や特別な営業時間は、カレンダーの画面で日付ごとに登録します。
         </p>
-        <div className="mt-2 divide-y divide-neutral-200 border-y border-neutral-200">
-          {orderedWeekdays(settings.weekStartsOn).map((weekday) => (
-            <DayRow
-              key={weekday}
-              weekday={weekday}
-              day={settings.hours[weekday]}
-              onChange={(day) =>
-                setSettings({ ...settings, hours: { ...settings.hours, [weekday]: day } })
-              }
-            />
-          ))}
-        </div>
+        <WeeklyHoursEditor
+          hours={settings.hours}
+          weekStartsOn={settings.weekStartsOn}
+          closedLabel="定休日"
+          onChange={(hours) => setSettings({ ...settings, hours })}
+        />
       </fieldset>
     </form>
   )

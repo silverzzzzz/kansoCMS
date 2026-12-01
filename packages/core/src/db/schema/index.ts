@@ -1,6 +1,7 @@
 export * from './activity.ts'
 export * from './analytics.ts'
 export * from './auth.ts'
+export * from './booking.ts'
 export * from './calendar.ts'
 export * from './forms.ts'
 export * from './media.ts'

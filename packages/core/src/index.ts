@@ -23,6 +23,7 @@ import { revisionsService } from './services/revisions.ts'
 import { searchService } from './services/search.ts'
 import { settingsService } from './services/settings.ts'
 import { shareLinksService } from './services/share-links.ts'
+import { staffService } from './services/staff.ts'
 import { starterService } from './services/starter.ts'
 import { taxonomiesService } from './services/taxonomies.ts'
 import { transferService } from './services/transfer.ts'
@@ -77,6 +78,7 @@ export function createKanso(bindings: KansoBindings) {
     revisions: revisionsService(db),
     search: searchService(db),
     shareLinks: shareLinksService(db),
+    staff: staffService(db),
     starter: starterService(db, bindings.media),
     taxonomies: taxonomiesService(db),
     transfer: transferService(db),

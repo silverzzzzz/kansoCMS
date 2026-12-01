@@ -26,6 +26,8 @@ function entry(values: Partial<CalendarEntry> & Pick<CalendarEntry, 'kind'>): Ca
     endTime: null,
     url: null,
     published: true,
+    bookingFormId: null,
+    capacity: null,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     ...values,

@@ -43,6 +43,9 @@ import { Route as AuthRedirectsIndexRouteImport } from './routes/_auth/redirects
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
 import { Route as AuthTagsIndexRouteImport } from './routes/_auth/tags/index'
 import { Route as AuthUsersIndexRouteImport } from './routes/_auth/users/index'
+import { Route as AuthBookingsStaffIndexRouteImport } from './routes/_auth/bookings/staff/index'
+import { Route as AuthBookingsStaffIdRouteImport } from './routes/_auth/bookings/staff/$id'
+import { Route as AuthBookingsStaffNewRouteImport } from './routes/_auth/bookings/staff/new'
 import { Route as AuthFormsIdIndexRouteImport } from './routes/_auth/forms/$id/index'
 import { Route as AuthFormsIdSubmissionsIndexRouteImport } from './routes/_auth/forms/$id/submissions/index'
 import { Route as AuthFormsIdSubmissionsSidRouteImport } from './routes/_auth/forms/$id/submissions/$sid'
@@ -216,6 +219,21 @@ const AuthUsersIndexRoute = AuthUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthBookingsStaffIndexRoute = AuthBookingsStaffIndexRouteImport.update({
+  id: '/bookings/staff/',
+  path: '/bookings/staff/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthBookingsStaffIdRoute = AuthBookingsStaffIdRouteImport.update({
+  id: '/bookings/staff/$id',
+  path: '/bookings/staff/$id',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthBookingsStaffNewRoute = AuthBookingsStaffNewRouteImport.update({
+  id: '/bookings/staff/new',
+  path: '/bookings/staff/new',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthFormsIdIndexRoute = AuthFormsIdIndexRouteImport.update({
   id: '/forms/$id/',
   path: '/forms/$id/',
@@ -268,6 +286,9 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof AuthSettingsIndexRoute
   '/tags/': typeof AuthTagsIndexRoute
   '/users/': typeof AuthUsersIndexRoute
+  '/bookings/staff/$id': typeof AuthBookingsStaffIdRoute
+  '/bookings/staff/new': typeof AuthBookingsStaffNewRoute
+  '/bookings/staff/': typeof AuthBookingsStaffIndexRoute
   '/forms/$id/': typeof AuthFormsIdIndexRoute
   '/forms/$id/submissions/$sid': typeof AuthFormsIdSubmissionsSidRoute
   '/forms/$id/submissions/': typeof AuthFormsIdSubmissionsIndexRoute
@@ -306,6 +327,9 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthSettingsIndexRoute
   '/tags': typeof AuthTagsIndexRoute
   '/users': typeof AuthUsersIndexRoute
+  '/bookings/staff/$id': typeof AuthBookingsStaffIdRoute
+  '/bookings/staff/new': typeof AuthBookingsStaffNewRoute
+  '/bookings/staff': typeof AuthBookingsStaffIndexRoute
   '/forms/$id': typeof AuthFormsIdIndexRoute
   '/forms/$id/submissions/$sid': typeof AuthFormsIdSubmissionsSidRoute
   '/forms/$id/submissions': typeof AuthFormsIdSubmissionsIndexRoute
@@ -346,6 +370,9 @@ export interface FileRoutesById {
   '/_auth/settings/': typeof AuthSettingsIndexRoute
   '/_auth/tags/': typeof AuthTagsIndexRoute
   '/_auth/users/': typeof AuthUsersIndexRoute
+  '/_auth/bookings/staff/$id': typeof AuthBookingsStaffIdRoute
+  '/_auth/bookings/staff/new': typeof AuthBookingsStaffNewRoute
+  '/_auth/bookings/staff/': typeof AuthBookingsStaffIndexRoute
   '/_auth/forms/$id/': typeof AuthFormsIdIndexRoute
   '/_auth/forms/$id/submissions/$sid': typeof AuthFormsIdSubmissionsSidRoute
   '/_auth/forms/$id/submissions/': typeof AuthFormsIdSubmissionsIndexRoute
@@ -386,6 +413,9 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/tags/'
     | '/users/'
+    | '/bookings/staff/$id'
+    | '/bookings/staff/new'
+    | '/bookings/staff/'
     | '/forms/$id/'
     | '/forms/$id/submissions/$sid'
     | '/forms/$id/submissions/'
@@ -424,6 +454,9 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tags'
     | '/users'
+    | '/bookings/staff/$id'
+    | '/bookings/staff/new'
+    | '/bookings/staff'
     | '/forms/$id'
     | '/forms/$id/submissions/$sid'
     | '/forms/$id/submissions'
@@ -463,6 +496,9 @@ export interface FileRouteTypes {
     | '/_auth/settings/'
     | '/_auth/tags/'
     | '/_auth/users/'
+    | '/_auth/bookings/staff/$id'
+    | '/_auth/bookings/staff/new'
+    | '/_auth/bookings/staff/'
     | '/_auth/forms/$id/'
     | '/_auth/forms/$id/submissions/$sid'
     | '/_auth/forms/$id/submissions/'
@@ -715,6 +751,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthUsersIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/bookings/staff/': {
+      id: '/_auth/bookings/staff/'
+      path: '/bookings/staff'
+      fullPath: '/bookings/staff/'
+      preLoaderRoute: typeof AuthBookingsStaffIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/bookings/staff/$id': {
+      id: '/_auth/bookings/staff/$id'
+      path: '/bookings/staff/$id'
+      fullPath: '/bookings/staff/$id'
+      preLoaderRoute: typeof AuthBookingsStaffIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/bookings/staff/new': {
+      id: '/_auth/bookings/staff/new'
+      path: '/bookings/staff/new'
+      fullPath: '/bookings/staff/new'
+      preLoaderRoute: typeof AuthBookingsStaffNewRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/forms/$id/': {
       id: '/_auth/forms/$id/'
       path: '/forms/$id'
@@ -770,6 +827,9 @@ interface AuthRouteChildren {
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthTagsIndexRoute: typeof AuthTagsIndexRoute
   AuthUsersIndexRoute: typeof AuthUsersIndexRoute
+  AuthBookingsStaffIdRoute: typeof AuthBookingsStaffIdRoute
+  AuthBookingsStaffNewRoute: typeof AuthBookingsStaffNewRoute
+  AuthBookingsStaffIndexRoute: typeof AuthBookingsStaffIndexRoute
   AuthFormsIdIndexRoute: typeof AuthFormsIdIndexRoute
   AuthFormsIdSubmissionsSidRoute: typeof AuthFormsIdSubmissionsSidRoute
   AuthFormsIdSubmissionsIndexRoute: typeof AuthFormsIdSubmissionsIndexRoute
@@ -806,6 +866,9 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthTagsIndexRoute: AuthTagsIndexRoute,
   AuthUsersIndexRoute: AuthUsersIndexRoute,
+  AuthBookingsStaffIdRoute: AuthBookingsStaffIdRoute,
+  AuthBookingsStaffNewRoute: AuthBookingsStaffNewRoute,
+  AuthBookingsStaffIndexRoute: AuthBookingsStaffIndexRoute,
   AuthFormsIdIndexRoute: AuthFormsIdIndexRoute,
   AuthFormsIdSubmissionsSidRoute: AuthFormsIdSubmissionsSidRoute,
   AuthFormsIdSubmissionsIndexRoute: AuthFormsIdSubmissionsIndexRoute,

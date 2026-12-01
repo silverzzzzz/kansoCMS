@@ -317,6 +317,19 @@ export const calendarEntryQuery = (id: number) =>
       ),
   })
 
+/** Staff members for slot bookings, in display order (Phase 20). */
+export const staffListQuery = queryOptions({
+  queryKey: ['staff', 'list'] as const,
+  queryFn: () => unwrap(api.staff.$get()).then((data) => data.items),
+})
+
+export const staffMemberQuery = (id: number) =>
+  queryOptions({
+    queryKey: ['staff', 'detail', id] as const,
+    queryFn: () =>
+      unwrap(api.staff[':id'].$get({ param: { id: String(id) } })).then((data) => data.item),
+  })
+
 /** The signed-in user's own passkeys. */
 export const passkeysQuery = queryOptions({
   queryKey: ['auth', 'passkeys'] as const,

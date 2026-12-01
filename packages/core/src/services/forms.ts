@@ -1,16 +1,18 @@
 import type {
+  BookingSettings,
   CreateFormInput,
   FormField,
+  FormKind,
   SubmissionMessages,
   SubmissionMeta,
   SubmissionValues,
   UpdateFormInput,
 } from '@kanso/shared'
-import { submissionSchemaFor } from '@kanso/shared'
+import { bookingSettingsSchema, submissionSchemaFor } from '@kanso/shared'
 import type { SQL } from 'drizzle-orm'
-import { and, asc, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client.ts'
-import { formSubmissions, forms } from '../db/schema/index.ts'
+import { calendarEntries, formSubmissions, forms, staff } from '../db/schema/index.ts'
 import { isUniqueViolation, KansoError } from '../errors.ts'
 
 export type FormContext = { turnstileAvailable: boolean }
@@ -25,7 +27,21 @@ export function formInsertValues(input: CreateFormInput) {
     successMessage: input.successMessage ?? '',
     redirectUrl: input.redirectUrl ?? null,
     turnstile: input.turnstile ?? false,
+    ...bookingColumns(input.kind ?? 'contact', input.booking ?? null),
   } satisfies typeof forms.$inferInsert
+}
+
+/** A booking form always has settings (the defaults if none were given); other forms have none. */
+function bookingColumns(kind: FormKind, booking: BookingSettings | null) {
+  return {
+    kind,
+    bookingJson: kind === 'booking' ? (booking ?? bookingSettingsSchema.parse({})) : null,
+  }
+}
+
+/** Whether a form takes the bookings of calendar events (Phase 20). */
+export function takesEventBookings(form: { kind: FormKind; bookingJson: BookingSettings | null }) {
+  return form.kind === 'booking' && form.bookingJson?.mode === 'event'
 }
 
 type SubmissionListInput = {
@@ -69,6 +85,38 @@ function submissionMeta(value: Record<string, unknown>): SubmissionMeta {
 }
 
 export function formsService(db: Db) {
+  /**
+   * Drops staff members that no longer exist (one was deleted while the
+   * form was open), then insists on someone when visitors choose staff.
+   */
+  async function withKnownStaff(booking: BookingSettings | null): Promise<BookingSettings | null> {
+    if (booking === null || booking.staffIds.length === 0) return booking
+    const rows = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(inArray(staff.id, booking.staffIds))
+    const known = new Set(rows.map((row) => row.id))
+    const checked = { ...booking, staffIds: booking.staffIds.filter((id) => known.has(id)) }
+    const result = bookingSettingsSchema.safeParse(checked)
+    if (!result.success) {
+      throw KansoError.validation(
+        'Invalid booking settings',
+        validationIssues(
+          result.error.issues.map((issue) => ({ ...issue, path: ['booking', ...issue.path] })),
+        ),
+      )
+    }
+    return result.data
+  }
+
+  /** Calendar events stop pointing at a form that no longer takes their bookings. */
+  async function unlinkEvents(formId: number) {
+    await db
+      .update(calendarEntries)
+      .set({ bookingFormId: null, capacity: null })
+      .where(eq(calendarEntries.bookingFormId, formId))
+  }
+
   async function list() {
     const [formRows, counts] = await Promise.all([
       db
@@ -78,6 +126,8 @@ export function formsService(db: Db) {
           name: forms.name,
           notifyTo: forms.notifyTo,
           turnstile: forms.turnstile,
+          kind: forms.kind,
+          bookingJson: forms.bookingJson,
           createdAt: forms.createdAt,
           updatedAt: forms.updatedAt,
         })
@@ -96,8 +146,9 @@ export function formsService(db: Db) {
         .groupBy(formSubmissions.formId),
     ])
     const countByForm = new Map(counts.map((row) => [row.formId, row]))
-    return formRows.map((form) => ({
+    return formRows.map(({ bookingJson, ...form }) => ({
       ...form,
+      bookingMode: bookingJson?.mode ?? null,
       submissionCount: countByForm.get(form.id)?.submissionCount ?? 0,
       unreadCount: countByForm.get(form.id)?.unreadCount ?? 0,
     }))
@@ -116,10 +167,12 @@ export function formsService(db: Db) {
   async function create(input: CreateFormInput, context: FormContext) {
     const turnstile = input.turnstile ?? false
     assertTurnstileAvailable(turnstile, context)
+    const values = formInsertValues(input)
+    values.bookingJson = await withKnownStaff(values.bookingJson)
     try {
       const [created] = await db
         .insert(forms)
-        .values({ ...formInsertValues(input), turnstile })
+        .values({ ...values, turnstile })
         .returning({ id: forms.id })
       if (!created) throw new Error('Form insert did not return a row')
       return get(created.id)
@@ -140,9 +193,22 @@ export function formsService(db: Db) {
     if (input.successMessage !== undefined) values.successMessage = input.successMessage
     if (input.redirectUrl !== undefined) values.redirectUrl = input.redirectUrl
     if (input.turnstile !== undefined) values.turnstile = input.turnstile
+    if (input.kind !== undefined || input.booking !== undefined) {
+      const kind = input.kind ?? current.kind
+      const booking = input.booking === undefined ? current.bookingJson : input.booking
+      const columns = bookingColumns(kind, booking)
+      values.kind = columns.kind
+      values.bookingJson = await withKnownStaff(columns.bookingJson)
+    }
 
     try {
       await db.update(forms).set(values).where(eq(forms.id, id))
+      const kind = values.kind ?? current.kind
+      const bookingJson =
+        values.bookingJson === undefined ? current.bookingJson : values.bookingJson
+      if (takesEventBookings(current) && !takesEventBookings({ kind, bookingJson })) {
+        await unlinkEvents(id)
+      }
       return get(id)
     } catch (error) {
       throwFormConflict(error)
@@ -150,7 +216,8 @@ export function formsService(db: Db) {
   }
 
   async function deleteForm(id: number): Promise<void> {
-    await get(id)
+    const current = await get(id)
+    if (takesEventBookings(current)) await unlinkEvents(id)
     await db.delete(forms).where(eq(forms.id, id))
   }
 

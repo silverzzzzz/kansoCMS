@@ -15,6 +15,7 @@ const iconPaths = {
   media: 'M3 3h18v18H3z M3 16l5-5 4 4 3-3 6 6 M15 7h.01',
   forms: 'M4 3h16v18H4z M8 7h8 M8 12h8 M8 17h4',
   calendar: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 14h2 M14 14h2 M8 17h2',
+  bookings: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M9 15l2 2 4-4',
   redirects: 'M4 7h14 M14 3l4 4-4 4 M20 17H6 M10 13l-4 4 4 4',
   tools: 'M14 4a6 6 0 0 0-7 7l-4 4a3 3 0 0 0 4 4l4-4a6 6 0 0 0 7-7l-4 4-4-4z',
   settings:
@@ -60,6 +61,7 @@ const navigation = [
   { to: '/media', label: 'メディア', icon: 'media' },
   { to: '/forms', label: 'フォーム', icon: 'forms' },
   { to: '/calendar', label: 'カレンダー', icon: 'calendar', feature: 'calendar' },
+  { to: '/bookings/staff', label: '予約', icon: 'bookings', feature: 'calendar' },
   { to: '/redirects', label: 'リダイレクト', icon: 'redirects' },
   { to: '/tools', label: 'ツール', icon: 'tools' },
   { to: '/settings', label: '設定', icon: 'settings', adminOnly: true },

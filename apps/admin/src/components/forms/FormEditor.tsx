@@ -7,9 +7,10 @@ import {
   SLUG_PATTERN,
   slugify,
 } from '@kanso/shared'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fieldErrors } from '../../api/errors.ts'
-import type { FormItem } from '../../api/queries.ts'
+import { calendarSettingsQuery, type FormItem } from '../../api/queries.ts'
 import {
   changeFieldType,
   draftFromForm,
@@ -23,6 +24,7 @@ import { SaveBar } from '../editing/SaveBar.tsx'
 import { useEditorSave } from '../editing/useEditorSave.ts'
 import { MoreActions } from '../MoreActions.tsx'
 import { Alert, Button, Field, inputClass } from '../ui.tsx'
+import { BookingSettingsPanel } from './BookingSettingsPanel.tsx'
 
 type FormFieldType = (typeof FORM_FIELD_TYPES)[number]
 
@@ -103,6 +105,15 @@ export function FormEditor({
     },
   })
   const errors = clientErrors ?? fieldErrors(save.error)
+  const bookingErrors = Object.fromEntries(
+    Object.entries(errors)
+      .filter(([path]) => path.startsWith('booking.'))
+      .map(([path, message]) => [path.slice('booking.'.length), message]),
+  )
+  // Bookings come with the calendar: its hours are what slots are made from.
+  const calendarEnabled = useQuery(calendarSettingsQuery).data?.enabled ?? false
+  const showKinds = calendarEnabled || draft.kind === 'booking'
+  const isBooking = draft.kind === 'booking'
 
   const change = <K extends keyof FormDraft>(key: K, value: FormDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }))
@@ -128,6 +139,46 @@ export function FormEditor({
         <section>
           <h2 className="text-lg font-semibold">基本設定</h2>
           <div className="mt-4 grid gap-5 border border-neutral-200 bg-white p-5 sm:grid-cols-2">
+            {showKinds && (
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-medium text-neutral-800">フォームの種類</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        value: 'contact',
+                        label: 'お問い合わせ',
+                        hint: '入力した内容を送ってもらいます。',
+                      },
+                      {
+                        value: 'booking',
+                        label: '予約',
+                        hint: '空いている日時を選んでから、入力した内容を送ってもらいます。',
+                      },
+                    ] as const
+                  ).map((kind) => (
+                    <label
+                      key={kind.value}
+                      className="flex cursor-pointer items-start gap-2 border border-neutral-300 bg-white p-3 text-sm has-[:checked]:border-neutral-950"
+                    >
+                      <input
+                        type="radio"
+                        name="formKind"
+                        className="mt-0.5"
+                        checked={draft.kind === kind.value}
+                        onChange={() => change('kind', kind.value)}
+                      />
+                      <span>
+                        <span className="block font-medium">{kind.label}</span>
+                        <span className="block text-xs leading-5 text-neutral-600">
+                          {kind.hint}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <Field label="名前" error={errors.name}>
               <input
                 className={inputClass}
@@ -213,11 +264,32 @@ export function FormEditor({
           </div>
         </section>
 
+        {isBooking && (
+          <section>
+            <h2 className="text-lg font-semibold">予約の設定</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              {
+                '営業時間は「設定 → カレンダー」、休業日と特別な営業時間は「カレンダー」で登録したものを使います。'
+              }
+              {!calendarEnabled && ' カレンダーがオフのあいだは予約を受け付けません。'}
+            </p>
+            <BookingSettingsPanel
+              value={draft.booking}
+              errors={bookingErrors}
+              onChange={(booking) => change('booking', booking)}
+            />
+          </section>
+        )}
+
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">フィールド</h2>
-              <p className="mt-1 text-sm text-neutral-600">表示する順番に並べます。</p>
+              <p className="mt-1 text-sm text-neutral-600">
+                {isBooking
+                  ? 'お客さんに入力してもらう項目を、表示する順番に並べます。日時・人数・担当者は予約の画面で選んでもらうので、ここには要りません。'
+                  : '表示する順番に並べます。'}
+              </p>
             </div>
             <Button
               type="button"

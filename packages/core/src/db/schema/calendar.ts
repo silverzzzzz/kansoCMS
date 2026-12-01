@@ -22,6 +22,9 @@ export const calendarEntries = sqliteTable(
     endTime: text('end_time'),
     url: text('url'),
     published: integer('published', { mode: 'boolean' }).notNull().default(true),
+    /** An event that takes bookings through this form (Phase 20), with this many places. */
+    bookingFormId: integer('booking_form_id'),
+    capacity: integer('capacity'),
     ...timestamps,
   },
   (t) => [index('calendar_entries_dates_idx').on(t.startDate, t.endDate)],

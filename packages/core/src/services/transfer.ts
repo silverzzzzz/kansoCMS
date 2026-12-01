@@ -1,4 +1,6 @@
 import {
+  type BookingSettings,
+  bookingSettingsSchema,
   calendarEntryInputSchema,
   calendarSettingsSchema,
   createRedirectSchema,
@@ -7,12 +9,14 @@ import {
   formsSettingsSchema,
   type ImportReport,
   isReservedSlug,
+  MAX_STAFF,
   organizationSettingsSchema,
   type PageRevisionSnapshot,
   type PostRevisionSnapshot,
   SETTINGS_KEYS,
   type SectionField,
   siteSettingsSchema,
+  staffInputSchema,
   TRANSFERABLE_SETTINGS_KEYS,
   themeSettingsSchema,
 } from '@kanso/shared'
@@ -33,11 +37,12 @@ import {
   postTypes,
   redirects,
   settings,
+  staff,
   tags,
   users,
 } from '../db/schema/index.ts'
 import { isUniqueViolation, KansoError } from '../errors.ts'
-import { formInsertValues } from './forms.ts'
+import { formInsertValues, takesEventBookings } from './forms.ts'
 import { pageInsertValues } from './pages.ts'
 import { postTypeInsertValues } from './post-types.ts'
 import { parsePostFields, postInsertValues } from './posts.ts'
@@ -237,6 +242,7 @@ export function transferService(db: Db) {
       categoryLinks,
       tagLinks,
       calendarRows,
+      staffRows,
     ] = await Promise.all([
       db.query.postTypes.findMany({ orderBy: [asc(postTypes.sortOrder), asc(postTypes.id)] }),
       db.query.categories.findMany(),
@@ -270,8 +276,11 @@ export function transferService(db: Db) {
       db.query.calendarEntries.findMany({
         orderBy: [asc(calendarEntries.startDate), asc(calendarEntries.id)],
       }),
+      db.query.staff.findMany({ orderBy: [asc(staff.sortOrder), asc(staff.id)] }),
     ])
 
+    const formSlugById = new Map(formRows.map((row) => [row.id, row.slug]))
+    const staffNameById = new Map(staffRows.map((row) => [row.id, row.name]))
     const typeById = new Map(typeRows.map((row) => [row.id, row]))
     const categoryById = new Map(categoryRows.map((row) => [row.id, row]))
     const mediaById = new Map(mediaRows.map((row) => [row.id, row]))
@@ -381,8 +390,17 @@ export function transferService(db: Db) {
         successMessage: row.successMessage,
         redirectUrl: row.redirectUrl,
         turnstile: row.turnstile,
+        kind: row.kind,
+        booking: exportedBooking(row.bookingJson, staffNameById),
       })),
-      calendar: calendarRows.map(calendarValues),
+      calendar: calendarRows.map((row) => calendarValues(row, formSlugById)),
+      staff: staffRows.map((row) => ({
+        name: row.name,
+        description: row.description,
+        sortOrder: row.sortOrder,
+        active: row.active,
+        hours: row.hoursJson ?? null,
+      })),
     }
 
     if (options.settings) {
@@ -407,6 +425,8 @@ export function transferService(db: Db) {
    *
    * References to rows created by this same import are resolved inside the
    * statements with slug/path subqueries, so no ids need to be read back.
+   * The one exception is staff inside a booking form's settings (JSON): when
+   * a form names staff, the staff are written first and their ids read once.
    * Everything is validated in memory first; an item that cannot be imported
    * is reported as a warning and skipped, never left to fail a batch.
    */
@@ -511,6 +531,7 @@ export function transferService(db: Db) {
       menuRows,
       formRows,
       calendarRows,
+      staffRows,
     ] = await Promise.all([
       db.query.postTypes.findMany(),
       bundle.tags.length > 0 || wantsPosts ? db.query.tags.findMany() : [],
@@ -524,7 +545,8 @@ export function transferService(db: Db) {
         : [],
       bundle.redirects.length > 0 ? db.query.redirects.findMany() : [],
       bundle.menus.length > 0 ? db.query.menus.findMany() : [],
-      bundle.forms.length > 0 ? db.query.forms.findMany() : [],
+      // Calendar entries compare and check their booking form by slug.
+      bundle.forms.length > 0 || bundle.calendar.length > 0 ? db.query.forms.findMany() : [],
       bundle.calendar.length > 0
         ? db
             .select()
@@ -535,6 +557,9 @@ export function transferService(db: Db) {
                 gte(calendarEntries.endDate, minOf(bundle.calendar.map((item) => item.startDate))),
               ),
             )
+        : [],
+      bundle.staff.length > 0 || bundle.forms.some((item) => namedStaff(item.booking).length > 0)
+        ? db.query.staff.findMany()
         : [],
     ])
 
@@ -1280,8 +1305,83 @@ export function transferService(db: Db) {
       }
     }
 
+    // ---------------------------------------------------------------- staff
+    // Matched by name, which is unique within a site.
+    const staffByName = new Map(staffRows.map((row) => [row.name, row]))
+    const staffNames = new Set(staffByName.keys())
+    const seenStaff = new Set<string>()
+    for (const item of bundle.staff) {
+      const label = `staff[${item.name}]`
+      if (seenStaff.has(item.name)) {
+        skip(label, 'listed more than once')
+        continue
+      }
+      seenStaff.add(item.name)
+      const parsed = staffInputSchema.safeParse(item)
+      if (!parsed.success) {
+        skip(label, parsed.error.issues[0]?.message ?? 'invalid staff member')
+        continue
+      }
+      const values = {
+        name: parsed.data.name,
+        description: parsed.data.description,
+        sortOrder: parsed.data.sortOrder,
+        active: parsed.data.active,
+        hoursJson: parsed.data.hours,
+      }
+      const existing = staffByName.get(values.name)
+      if (!existing) {
+        if (staffNames.size >= MAX_STAFF) {
+          skip(label, `a site can have at most ${MAX_STAFF} staff members`)
+          continue
+        }
+        write(db.insert(staff).values(values), weigh(values))
+        staffNames.add(values.name)
+        report.created += 1
+      } else if (
+        sameJson(
+          {
+            description: existing.description,
+            sortOrder: existing.sortOrder,
+            active: existing.active,
+            hoursJson: existing.hoursJson ?? null,
+          },
+          {
+            description: values.description,
+            sortOrder: values.sortOrder,
+            active: values.active,
+            hoursJson: values.hoursJson,
+          },
+        )
+      ) {
+        report.skipped += 1
+      } else {
+        write(
+          db
+            .update(staff)
+            .set({ ...values, updatedAt: now })
+            .where(eq(staff.id, existing.id)),
+          weigh(values),
+        )
+        report.updated += 1
+      }
+    }
+
+    // Booking forms hold staff ids inside their settings, so those ids have to be known here.
+    const staffIdByName = new Map(staffRows.map((row) => [row.name, row.id]))
+    if (
+      bundle.forms.some((item) => namedStaff(item.booking).some((name) => !staffIdByName.has(name)))
+    ) {
+      await flush()
+      for (const row of await db.select({ id: staff.id, name: staff.name }).from(staff)) {
+        staffIdByName.set(row.name, row.id)
+      }
+    }
+
     // ---------------------------------------------------------------- forms
     const formBySlug = new Map(formRows.map((row) => [row.slug, row]))
+    /** Whether each form in this bundle takes event bookings, for the calendar below. */
+    const eventFormsInBundle = new Map<string, boolean>()
     const seenForms = new Set<string>()
     for (const item of bundle.forms) {
       const label = `forms[${item.slug}]`
@@ -1290,12 +1390,22 @@ export function transferService(db: Db) {
         continue
       }
       seenForms.add(item.slug)
+      let booking: BookingSettings | null = null
+      if (item.kind === 'booking') {
+        const resolved = importedBooking(item.booking, staffIdByName, label, warn)
+        if (!resolved.success) {
+          skip(label, resolved.reason)
+          continue
+        }
+        booking = resolved.settings
+      }
       let turnstile = item.turnstile
       if (turnstile && !context.turnstileAvailable) {
         warn(`${label}: Turnstile is not configured on this site; imported without it`)
         turnstile = false
       }
-      const values = formInsertValues({ ...item, turnstile })
+      const values = formInsertValues({ ...item, turnstile, kind: item.kind, booking })
+      eventFormsInBundle.set(item.slug, takesEventBookings(values))
       const existing = formBySlug.get(item.slug)
       if (!existing) {
         write(db.insert(forms).values(values), weigh(values))
@@ -1309,6 +1419,8 @@ export function transferService(db: Db) {
             successMessage: existing.successMessage,
             redirectUrl: existing.redirectUrl,
             turnstile: existing.turnstile,
+            kind: existing.kind,
+            bookingJson: existing.bookingJson,
           },
           {
             name: values.name,
@@ -1317,6 +1429,8 @@ export function transferService(db: Db) {
             successMessage: values.successMessage,
             redirectUrl: values.redirectUrl,
             turnstile: values.turnstile,
+            kind: values.kind,
+            bookingJson: values.bookingJson,
           },
         )
       ) {
@@ -1335,22 +1449,52 @@ export function transferService(db: Db) {
     }
 
     // ---------------------------------------------------------------- calendar
-    // Entries have no slug: one whose values all match is already here.
-    const knownEntries = new Set(calendarRows.map((row) => stableStringify(calendarValues(row))))
+    // Entries have no slug: one whose values all match is already here. The
+    // booking form is compared, and written, by its slug.
+    const formSlugById = new Map(formRows.map((row) => [row.id, row.slug]))
+    const knownEntries = new Set(
+      calendarRows.map((row) => stableStringify(calendarValues(row, formSlugById))),
+    )
     for (const [index, item] of bundle.calendar.entries()) {
       const label = `calendar[${index}] (${item.startDate} ${item.title})`
-      const parsed = calendarEntryInputSchema.safeParse(item)
+      let bookingForm = item.bookingForm
+      if (bookingForm !== null) {
+        const existing = formBySlug.get(bookingForm)
+        const takesBookings =
+          eventFormsInBundle.get(bookingForm) ?? (existing ? takesEventBookings(existing) : false)
+        if (!takesBookings) {
+          warn(
+            `${label}: form "${bookingForm}" does not take event bookings here; imported without bookings`,
+          )
+          bookingForm = null
+        }
+      }
+      // `1` stands in for the form's id, which the insert looks up by slug.
+      const parsed = calendarEntryInputSchema.safeParse({
+        ...item,
+        bookingFormId: bookingForm === null ? null : 1,
+      })
       if (!parsed.success) {
         skip(label, parsed.error.issues[0]?.message ?? 'invalid calendar entry')
         continue
       }
-      const key = stableStringify(parsed.data)
+      const { bookingFormId: _placeholder, ...entry } = parsed.data
+      const key = stableStringify({ ...entry, bookingForm })
       if (knownEntries.has(key)) {
         report.skipped += 1
         continue
       }
       knownEntries.add(key)
-      write(db.insert(calendarEntries).values(parsed.data), weigh(parsed.data))
+      write(
+        db.insert(calendarEntries).values({
+          ...entry,
+          bookingFormId:
+            bookingForm === null
+              ? null
+              : sql<number>`(select ${forms.id} from ${forms} where ${forms.slug} = ${bookingForm})`,
+        }),
+        weigh(entry),
+      )
       report.created += 1
     }
 
@@ -1375,8 +1519,59 @@ export function transferService(db: Db) {
   return { export: exportBundle, import: importBundle }
 }
 
+/** Booking settings as a bundle carries them: staff by name, not by id. */
+function exportedBooking(
+  booking: BookingSettings | null,
+  staffNameById: Map<number, string>,
+): Record<string, unknown> | null {
+  if (booking === null) return null
+  const { staffIds, ...rest } = booking
+  return { ...rest, staff: staffIds.flatMap((id) => staffNameById.get(id) ?? []) }
+}
+
+/** The staff names in a bundle's booking settings. */
+function namedStaff(booking: Record<string, unknown> | null): string[] {
+  const names = booking?.staff
+  return Array.isArray(names)
+    ? names.filter((name): name is string => typeof name === 'string')
+    : []
+}
+
+/**
+ * A bundle's booking settings with staff ids of this site. Staff it does not
+ * have are left out; when nobody is left to choose from, visitors stop
+ * choosing staff.
+ */
+function importedBooking(
+  raw: Record<string, unknown> | null,
+  staffIdByName: Map<string, number>,
+  label: string,
+  warn: WarningSink,
+): { success: true; settings: BookingSettings } | { success: false; reason: string } {
+  const { staff: _names, staffIds: _ids, ...rest } = raw ?? {}
+  const staffIds: number[] = []
+  for (const name of namedStaff(raw)) {
+    const id = staffIdByName.get(name)
+    if (id === undefined) warn(`${label}: staff member "${name}" is not in this site; left out`)
+    else staffIds.push(id)
+  }
+  if (rest.staffMode === 'choose' && staffIds.length === 0) {
+    warn(`${label}: no staff to choose from; visitors will not choose staff`)
+    rest.staffMode = 'none'
+  }
+  const parsed = bookingSettingsSchema.safeParse({ ...rest, staffIds })
+  return parsed.success
+    ? { success: true, settings: parsed.data }
+    : { success: false, reason: parsed.error.issues[0]?.message ?? 'invalid booking settings' }
+}
+
 /** The values of a calendar row as the bundle and the import compare them. */
-function calendarValues(row: typeof calendarEntries.$inferSelect) {
+function calendarValues(
+  row: typeof calendarEntries.$inferSelect,
+  formSlugById: Map<number, string>,
+) {
+  const bookingForm =
+    row.bookingFormId === null ? null : (formSlugById.get(row.bookingFormId) ?? null)
   return {
     kind: row.kind,
     title: row.title,
@@ -1388,6 +1583,8 @@ function calendarValues(row: typeof calendarEntries.$inferSelect) {
     endTime: row.endTime,
     url: row.url,
     published: row.published,
+    bookingForm,
+    capacity: bookingForm === null ? null : row.capacity,
   }
 }
 

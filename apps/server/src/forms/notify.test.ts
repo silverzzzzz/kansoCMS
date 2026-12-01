@@ -22,6 +22,8 @@ const baseForm: PublicForm = {
   successMessage: 'Thanks',
   redirectUrl: null,
   turnstile: false,
+  kind: 'contact',
+  bookingJson: null,
   createdAt: new Date('2026-09-15T00:00:00Z'),
   updatedAt: new Date('2026-09-15T00:00:00Z'),
 }

@@ -1,9 +1,11 @@
 import type { CalendarEntryInput, CalendarEntryKind } from '@kanso/shared'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fieldErrors } from '../../api/errors.ts'
+import { formsListQuery } from '../../api/queries.ts'
 import { SaveBar } from '../editing/SaveBar.tsx'
 import { useEditorSave } from '../editing/useEditorSave.ts'
-import { TextareaField, TextField } from '../fields.tsx'
+import { SelectField, TextareaField, TextField } from '../fields.tsx'
 
 export type CalendarEntryDraft = {
   kind: CalendarEntryKind
@@ -16,6 +18,10 @@ export type CalendarEntryDraft = {
   endTime: string
   url: string
   published: boolean
+  /** Events only: the booking form for events that takes reservations for it. */
+  bookingFormId: number | null
+  /** Places, as typed. */
+  capacity: string
 }
 
 export function emptyEntry(date: string, kind: CalendarEntryKind = 'event'): CalendarEntryDraft {
@@ -30,6 +36,8 @@ export function emptyEntry(date: string, kind: CalendarEntryKind = 'event'): Cal
     endTime: '',
     url: '',
     published: true,
+    bookingFormId: null,
+    capacity: '',
   }
 }
 
@@ -44,9 +52,12 @@ export function draftOf(entry: {
   endTime: string | null
   url: string | null
   published: boolean
+  bookingFormId: number | null
+  capacity: number | null
 }): CalendarEntryDraft {
   return {
     ...entry,
+    capacity: entry.capacity === null ? '' : String(entry.capacity),
     startTime: entry.startTime ?? '',
     endTime: entry.endTime ?? '',
     url: entry.url ?? '',
@@ -59,6 +70,8 @@ function toInput(draft: CalendarEntryDraft): CalendarEntryInput {
     startTime: draft.startTime || null,
     endTime: draft.endTime || null,
     url: draft.url.trim() || null,
+    bookingFormId: draft.bookingFormId,
+    capacity: draft.bookingFormId === null || draft.capacity === '' ? null : Number(draft.capacity),
   }
 }
 
@@ -78,6 +91,8 @@ const MESSAGES: Record<string, string> = {
   'An entry spans at most 366 days': '期間は 366 日までにしてください。',
   'Use an http(s) URL or a path beginning with /':
     '/ で始まるパスか、https:// で始まる URL を入力してください。',
+  'Give the number of places': '定員を入力してください。',
+  'Choose a booking form for events': 'イベントの予約を受け付けるフォームを選んでください。',
 }
 
 function entryErrors(error: unknown): Record<string, string> {
@@ -116,6 +131,10 @@ export function CalendarEntryForm({
     setDraft((current) => ({ ...current, ...patch }))
   const isEvent = draft.kind === 'event'
   const timed = draft.kind === 'hours' || (isEvent && !draft.allDay)
+  const eventForms = (useQuery(formsListQuery).data?.items ?? []).filter(
+    (form) => form.kind === 'booking' && form.bookingMode === 'event',
+  )
+  const takesBookings = draft.bookingFormId !== null
   const firstError = Object.values(errors)[0]
 
   return (
@@ -260,6 +279,60 @@ export function CalendarEntryForm({
               onChange={(event) => set({ url: event.target.value })}
             />
           </>
+        )}
+
+        {isEvent && (eventForms.length > 0 || takesBookings) && (
+          <div className="space-y-4 border-t border-neutral-200 pt-5">
+            <label className="flex items-start gap-2 text-sm text-neutral-800">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={takesBookings}
+                onChange={(event) =>
+                  set({ bookingFormId: event.target.checked ? (eventForms[0]?.id ?? null) : null })
+                }
+              />
+              <span>
+                <span className="block font-medium">この予定で予約を受け付ける</span>
+                <span className="block text-xs text-neutral-600">
+                  イベントの予約フォームから、定員まで申し込めるようにします。
+                </span>
+              </span>
+            </label>
+            {takesBookings && (
+              <div className="grid gap-5 sm:grid-cols-2">
+                <SelectField
+                  label="予約フォーム"
+                  name="bookingFormId"
+                  value={String(draft.bookingFormId)}
+                  error={errors.bookingFormId}
+                  onChange={(event) => set({ bookingFormId: Number(event.target.value) })}
+                >
+                  {eventForms.map((form) => (
+                    <option key={form.id} value={form.id}>
+                      {form.name}
+                    </option>
+                  ))}
+                  {!eventForms.some((form) => form.id === draft.bookingFormId) && (
+                    <option value={String(draft.bookingFormId)}>(選べないフォーム)</option>
+                  )}
+                </SelectField>
+                <TextField
+                  label="定員"
+                  type="number"
+                  inputMode="numeric"
+                  name="capacity"
+                  min={1}
+                  max={10_000}
+                  step={1}
+                  required
+                  value={draft.capacity}
+                  error={errors.capacity}
+                  onChange={(event) => set({ capacity: event.target.value })}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         <label className="flex items-start gap-2 text-sm text-neutral-800">

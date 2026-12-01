@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FORM_KINDS, MAX_STAFF } from './booking.ts'
 import { contentStatusSchema } from './content.ts'
 import { formFieldListSchema, notifyToSchema, redirectUrlSchema } from './forms.ts'
 import { menuItemsSchema } from './menus.ts'
@@ -24,6 +25,7 @@ export const IMPORT_REQUEST_LIMITS = {
   menus: 100,
   forms: 100,
   calendar: 500,
+  staff: MAX_STAFF,
 } as const
 
 /** Caps on a whole export file (not on a single request). */
@@ -37,6 +39,7 @@ const EXPORT_FILE_LIMITS = {
   menus: 100,
   forms: 100,
   calendar: 20000,
+  staff: MAX_STAFF,
 } as const
 
 type BundleLimits = Record<keyof typeof IMPORT_REQUEST_LIMITS, number>
@@ -153,6 +156,22 @@ const exportedFormSchema = z.object({
   successMessage: z.string().trim().max(1000).default(''),
   redirectUrl: redirectUrlSchema.nullable().default(null),
   turnstile: z.boolean().default(false),
+  kind: z.enum(FORM_KINDS).default('contact'),
+  /**
+   * A booking form's settings, with `staff` (names) in place of `staffIds`.
+   * The import checks them with `bookingSettingsSchema`.
+   */
+  booking: z.record(z.string(), z.unknown()).nullable().default(null),
+})
+
+/** A staff member (Phase 20). Names are unique within a site; forms refer to staff by name. */
+const exportedStaffSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().max(500).default(''),
+  sortOrder: z.number().int().default(0),
+  active: z.boolean().default(true),
+  /** Checked with `staffInputSchema` on import. */
+  hours: z.unknown().default(null),
 })
 
 /**
@@ -171,6 +190,9 @@ const exportedCalendarEntrySchema = z.object({
   endTime: z.string().max(10).nullable().default(null),
   url: z.string().max(2000).nullable().default(null),
   published: z.boolean().default(true),
+  /** The slug of the booking form that takes reservations for the event. */
+  bookingForm: slugSchema.nullable().default(null),
+  capacity: z.number().int().nullable().default(null),
 })
 
 function bundleSchema(limits: BundleLimits) {
@@ -194,6 +216,7 @@ function bundleSchema(limits: BundleLimits) {
     menus: z.array(exportedMenuSchema).max(limits.menus).default([]),
     forms: z.array(exportedFormSchema).max(limits.forms).default([]),
     calendar: z.array(exportedCalendarEntrySchema).max(limits.calendar).default([]),
+    staff: z.array(exportedStaffSchema).max(limits.staff).default([]),
   })
 }
 
@@ -263,7 +286,7 @@ function shallowFirst(pages: ExportBundle['pages']): ExportBundle['pages'] {
 /**
  * Cut an export file into import requests that each respect
  * `IMPORT_REQUEST_LIMITS`, in an order that keeps references resolvable:
- * post types, taxonomies, forms, menus, redirects and calendar entries first, then pages
+ * post types, taxonomies, staff, forms, menus, redirects and calendar entries first, then pages
  * (parents before children), then posts, and settings last (they may point
  * at a page created earlier). A small file comes back as a single request.
  *
@@ -294,6 +317,7 @@ export function splitBundle(
     menus: [],
     forms: [],
     calendar: [],
+    staff: [],
   })
 
   const parts: ExportBundle[] = []
@@ -312,7 +336,12 @@ export function splitBundle(
     parts.push({
       ...empty(),
       ...(index === 0
-        ? { postTypes: bundle.postTypes, menus: bundle.menus, forms: bundle.forms }
+        ? {
+            postTypes: bundle.postTypes,
+            menus: bundle.menus,
+            forms: bundle.forms,
+            staff: bundle.staff,
+          }
         : {}),
       tags: tagChunks[index] ?? [],
       categories: categoryChunks[index] ?? [],
@@ -339,7 +368,8 @@ export function splitBundle(
       part.redirects.length +
       part.menus.length +
       part.forms.length +
-      part.calendar.length ===
+      part.calendar.length +
+      part.staff.length ===
       0
   const nonEmpty = parts.filter((part) => !isEmpty(part))
   return nonEmpty.length > 0 ? nonEmpty : [empty()]

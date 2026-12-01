@@ -22,6 +22,7 @@ import { settings } from './settings.ts'
 import { setup } from './setup.ts'
 import { shareLinks } from './share-links.ts'
 import { siteInfo } from './site.ts'
+import { staff } from './staff.ts'
 import { starter } from './starter.ts'
 import { tags } from './tags.ts'
 import { transfer } from './transfer.ts'
@@ -54,6 +55,7 @@ const protectedApi = new Hono<AppEnv>()
   .route('/settings', settings)
   .route('/share-links', shareLinks)
   .route('/site', siteInfo)
+  .route('/staff', staff)
   .route('/starter', starter)
   .route('/tags', tags)
   .route('/updates', updates)

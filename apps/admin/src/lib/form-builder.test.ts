@@ -93,6 +93,8 @@ describe('form builder', () => {
         notifyTo: 'one@example.com,two@example.com',
         successMessage: '',
         turnstile: false,
+        kind: 'contact',
+        booking: null,
         fields: [
           {
             type: 'text',
@@ -106,6 +108,31 @@ describe('form builder', () => {
         ],
       },
     })
+  })
+
+  it('sends booking settings only for a booking form, and keeps them while it is not one', () => {
+    const draft = emptyDraft()
+    draft.name = '予約'
+    draft.slug = 'reserve'
+    const field = draft.fields[0]
+    if (!field) throw new Error('Expected an initial field')
+    draft.fields[0] = { ...field, label: 'お名前' }
+    draft.kind = 'booking'
+    draft.booking = { ...draft.booking, mode: 'day', capacity: 3 }
+
+    const booking = validateFormDraft(draft)
+    expect(booking.ok && booking.data.booking).toMatchObject({ mode: 'day', capacity: 3 })
+
+    const contact = validateFormDraft({ ...draft, kind: 'contact' })
+    expect(contact.ok && contact.data).toMatchObject({ kind: 'contact', booking: null })
+
+    const noStaff = validateFormDraft({
+      ...draft,
+      booking: { ...draft.booking, mode: 'slot', staffMode: 'choose', staffIds: [] },
+    })
+    expect(noStaff.ok).toBe(false)
+    if (noStaff.ok) return
+    expect(noStaff.errors['booking.staffIds']).toBe('Choose at least one staff member')
   })
 
   it('maps validation issues to dotted paths and keeps the first issue', () => {

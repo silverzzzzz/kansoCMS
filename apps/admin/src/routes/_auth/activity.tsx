@@ -38,6 +38,7 @@ const TARGET_LABELS: Record<string, string> = {
   post_type: '投稿タイプ',
   redirect: 'リダイレクト',
   settings: '設定',
+  staff: '担当者',
   share_link: '共有リンク',
   starter: 'サンプルサイト',
   tag: 'タグ',
@@ -113,6 +114,16 @@ function targetLink(type: string, id: string | number | null, action: string): R
         </Link>
       ) : (
         <Link to="/calendar" className={linkClass}>
+          {label}
+        </Link>
+      )
+    case 'staff':
+      return record ? (
+        <Link to="/bookings/staff/$id" params={param} className={linkClass}>
+          {label}
+        </Link>
+      ) : (
+        <Link to="/bookings/staff" className={linkClass}>
           {label}
         </Link>
       )
