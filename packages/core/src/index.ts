@@ -37,7 +37,7 @@ export {
   type RenderOptions,
   renderRichText,
 } from './content/index.ts'
-export { buildSubmissionsCsv, type SubmissionCsvRow } from './forms/csv.ts'
+export { buildBookingsCsv, buildSubmissionsCsv, type SubmissionCsvRow } from './forms/csv.ts'
 export {
   buildSubmissionNotification,
   type SubmissionNotification,

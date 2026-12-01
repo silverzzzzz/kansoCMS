@@ -4,13 +4,18 @@ import {
   addDays,
   BOOKING_CODE_ALPHABET,
   BOOKING_CODE_LENGTH,
+  BOOKING_LIST_MAX,
   type BookedTime,
   type Booking,
+  type BookingDetail,
+  type BookingListItem,
+  type BookingListQuery,
   type BookingSettings,
   bookingAvailability,
   bookingSettingsSchema,
   canCancel,
   daysBetween,
+  type FormField,
   nowIn,
   type ResolvedBooking,
   type SubmissionMeta,
@@ -21,6 +26,9 @@ import type { Db } from '../db/client.ts'
 import { bookings, calendarEntries, formSubmissions, forms, staff } from '../db/schema/index.ts'
 import { isUniqueViolation, KansoError } from '../errors.ts'
 import { calendarService } from './calendar.ts'
+
+/** The most bookings one CSV carries (a year of a busy shop fits). */
+export const BOOKING_EXPORT_MAX = 10_000
 
 /** A booking form as stored (`forms` row); only its id and settings matter here. */
 export type BookingFormRef = { id: number; kind: string; bookingJson: BookingSettings | null }
@@ -39,7 +47,7 @@ export type FormAvailability = {
 }
 
 /** A booking with what the visitor's page shows about it. */
-export type BookingDetails = {
+export type VisitorBooking = {
   booking: Booking
   form: { id: number; slug: string; name: string; successMessage: string }
   settings: BookingSettings
@@ -262,7 +270,7 @@ export function bookingsService(db: Db) {
     }
   }
 
-  async function findByHash(hash: string): Promise<BookingDetails | null> {
+  async function findByHash(hash: string): Promise<VisitorBooking | null> {
     const [row] = await db
       .select({
         booking: bookings,
@@ -297,9 +305,66 @@ export function bookingsService(db: Db) {
   }
 
   /** The booking a cancel link points at, or null. */
-  async function findByToken(token: string): Promise<BookingDetails | null> {
+  async function findByToken(token: string): Promise<VisitorBooking | null> {
     if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null
     return findByHash(await tokenHash(token))
+  }
+
+  /** Bookings with what the admin shows about them, in time order; one query. */
+  async function adminRows(where: SQL | undefined, limit: number): Promise<BookingDetail[]> {
+    const rows = await db
+      .select({
+        booking: bookings,
+        formName: forms.name,
+        formSlug: forms.slug,
+        fields: forms.fieldsJson,
+        staffName: staff.name,
+        eventTitle: calendarEntries.title,
+        answers: formSubmissions.dataJson,
+      })
+      .from(bookings)
+      .innerJoin(forms, eq(forms.id, bookings.formId))
+      .leftJoin(staff, eq(staff.id, bookings.staffId))
+      .leftJoin(calendarEntries, eq(calendarEntries.id, bookings.calendarEntryId))
+      .leftJoin(formSubmissions, eq(formSubmissions.id, bookings.submissionId))
+      .where(where)
+      .orderBy(
+        asc(bookings.startDate),
+        // Whole days before timed bookings on the same day.
+        sql`${bookings.startTime} is not null`,
+        asc(bookings.startTime),
+        asc(bookings.id),
+      )
+      .limit(limit)
+    return rows.map((row) => {
+      const fields = row.fields ?? []
+      const answers = row.answers ?? {}
+      return {
+        ...toBooking(row.booking),
+        formName: row.formName,
+        formSlug: row.formSlug,
+        staffName: row.staffName,
+        eventTitle: row.eventTitle,
+        customer: customerOf(fields, answers),
+        fields,
+        answers,
+      }
+    })
+  }
+
+  function listConditions(query: BookingListQuery): SQL | undefined {
+    return and(
+      lte(bookings.startDate, query.to),
+      gte(bookings.endDate, query.from),
+      query.formId === undefined ? undefined : eq(bookings.formId, query.formId),
+      query.status === undefined ? undefined : eq(bookings.status, query.status),
+    )
+  }
+
+  async function get(id: number): Promise<BookingDetail> {
+    const [item] = await adminRows(eq(bookings.id, id), 1)
+    if (!item) throw KansoError.notFound('Booking')
+    return item
   }
 
   return {
@@ -385,7 +450,7 @@ export function bookingsService(db: Db) {
      * Cancels through the cancel link, until the form's deadline (`now` is
      * the site's clock, `YYYY-MM-DDTHH:MM`).
      */
-    async cancelByToken(token: string, now: string): Promise<BookingDetails> {
+    async cancelByToken(token: string, now: string): Promise<VisitorBooking> {
       const details = await findByToken(token)
       if (!details) throw KansoError.notFound('Booking')
       if (!canCancel(details.booking, details.settings, now)) {
@@ -398,7 +463,56 @@ export function bookingsService(db: Db) {
         .returning()
       return row ? { ...details, booking: toBooking(row) } : details
     },
+
+    /**
+     * Bookings touching the query's days, in time order: at most
+     * `BOOKING_LIST_MAX`, with `truncated` when there were more.
+     */
+    async list(query: BookingListQuery): Promise<{ items: BookingListItem[]; truncated: boolean }> {
+      const rows = await adminRows(listConditions(query), BOOKING_LIST_MAX + 1)
+      return {
+        items: rows.slice(0, BOOKING_LIST_MAX).map(({ fields, answers, ...item }) => item),
+        truncated: rows.length > BOOKING_LIST_MAX,
+      }
+    },
+
+    /** Everything about the bookings of the query's days, with the answers, for a CSV. */
+    listForExport(query: BookingListQuery): Promise<BookingDetail[]> {
+      return adminRows(listConditions(query), BOOKING_EXPORT_MAX)
+    },
+
+    get,
+
+    /**
+     * The admin confirms a booking that waits for it, or cancels one whatever
+     * the deadline. A cancelled booking stays cancelled: its place may have
+     * gone to someone else since.
+     */
+    async setStatus(id: number, status: 'confirmed' | 'cancelled'): Promise<BookingDetail> {
+      const current = await get(id)
+      if (current.status === status) return current
+      if (current.status === 'cancelled') {
+        throw KansoError.conflict('A cancelled booking cannot be confirmed')
+      }
+      const [row] = await db
+        .update(bookings)
+        .set(status === 'cancelled' ? { status, cancelledAt: new Date() } : { status })
+        .where(and(eq(bookings.id, id), eq(bookings.status, current.status)))
+        .returning({ id: bookings.id })
+      if (!row) throw KansoError.conflict('The booking changed meanwhile; reload it')
+      return get(id)
+    },
   }
+}
+
+/** Who booked, in a few words: the first answer to a text, email or phone field. */
+function customerOf(fields: FormField[], answers: SubmissionValues): string {
+  for (const field of fields) {
+    if (field.type !== 'text' && field.type !== 'email' && field.type !== 'tel') continue
+    const value = answers[field.name]
+    if (typeof value === 'string' && value.trim() !== '') return value.trim()
+  }
+  return ''
 }
 
 export type BookingsService = ReturnType<typeof bookingsService>

@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { addMinutes, calendarDateSchema, weeklyHoursSchema } from './calendar.ts'
+import {
+  addMinutes,
+  CALENDAR_QUERY_MAX_DAYS,
+  calendarDateSchema,
+  daysBetween,
+  weeklyHoursSchema,
+} from './calendar.ts'
+import type { FormField, SubmissionValues } from './forms.ts'
 
 /**
  * Bookings (Phase 20). A booking form is a form (`forms.kind = 'booking'`)
@@ -128,16 +135,47 @@ export const bookingChoiceSchema = z.object({
 })
 export type BookingChoice = z.infer<typeof bookingChoiceSchema>
 
-export const bookingListQuerySchema = z.object({
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  formId: z.coerce.number().int().positive().optional(),
-  status: z.enum(BOOKING_STATUSES).optional(),
-})
+/** The most bookings one list answers with; the rest is reported as cut off. */
+export const BOOKING_LIST_MAX = 1000
 
+/** Bookings that touch `from`..`to` (inclusive), at most `CALENDAR_QUERY_MAX_DAYS` days. */
+export const bookingListQuerySchema = z
+  .object({
+    from: calendarDateSchema,
+    to: calendarDateSchema,
+    formId: z.coerce.number().int().positive().optional(),
+    status: z.enum(BOOKING_STATUSES).optional(),
+  })
+  .refine((range) => daysBetween(range.from, range.to) >= 0, {
+    message: 'The end must not be before the start',
+    path: ['to'],
+  })
+  .refine((range) => daysBetween(range.from, range.to) < CALENDAR_QUERY_MAX_DAYS, {
+    message: `Ask for at most ${CALENDAR_QUERY_MAX_DAYS} days`,
+    path: ['to'],
+  })
+export type BookingListQuery = z.infer<typeof bookingListQuerySchema>
+
+/** The admin confirms a booking that waits for it, or cancels one at any time. */
 export const bookingStatusUpdateSchema = z.object({
   status: z.enum(['confirmed', 'cancelled']),
 })
+
+/** A booking as the admin lists it. */
+export type BookingListItem = Booking & {
+  formName: string
+  formSlug: string
+  staffName: string | null
+  eventTitle: string | null
+  /** Who booked, in a few words: the first answer to a text, email or phone field. */
+  customer: string
+}
+
+/** One booking with the visitor's answers and the fields they answer. */
+export type BookingDetail = BookingListItem & {
+  fields: FormField[]
+  answers: SubmissionValues
+}
 
 /** When a booking starts on the site's clock: its start time, or midnight of its first day. */
 export function bookingStart(booking: Pick<Booking, 'startDate' | 'startTime'>): string {

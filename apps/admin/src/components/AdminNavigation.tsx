@@ -61,7 +61,7 @@ const navigation = [
   { to: '/media', label: 'メディア', icon: 'media' },
   { to: '/forms', label: 'フォーム', icon: 'forms' },
   { to: '/calendar', label: 'カレンダー', icon: 'calendar', feature: 'calendar' },
-  { to: '/bookings/staff', label: '予約', icon: 'bookings', feature: 'calendar' },
+  { to: '/bookings', label: '予約', icon: 'bookings', feature: 'calendar' },
   { to: '/redirects', label: 'リダイレクト', icon: 'redirects' },
   { to: '/tools', label: 'ツール', icon: 'tools' },
   { to: '/settings', label: '設定', icon: 'settings', adminOnly: true },

@@ -1,9 +1,19 @@
+import { addDays, todayIn } from '@kanso/shared'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { api } from '../../api/client.ts'
-import { pagesListQuery, postsListQuery, postTypesQuery, starterQuery } from '../../api/queries.ts'
+import {
+  bookingsListQuery,
+  calendarSettingsQuery,
+  pagesListQuery,
+  postsListQuery,
+  postTypesQuery,
+  starterQuery,
+} from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
+import { bookingWhen } from '../../components/bookings/labels.tsx'
+import { browserTimeZone } from '../../components/calendar/labels.ts'
 import { buttonClass } from '../../components/ui.tsx'
 import { UpdateNotice } from '../../components/updates/UpdateNotice.tsx'
 
@@ -22,8 +32,11 @@ type DashboardItem = {
   key: string
   title: string
   meta: string
-  link?: { to: '/posts/$id' | '/pages/$id'; id: number }
+  link?: { to: '/posts/$id' | '/pages/$id' | '/bookings/$id'; id: number }
 }
+
+/** How far ahead the dashboard lists bookings, today included. */
+const UPCOMING_DAYS = 7
 
 function DashboardList({
   title,
@@ -34,7 +47,7 @@ function DashboardList({
   title: string
   empty: string
   items: DashboardItem[]
-  more?: { to: '/posts' | '/activity'; label: string }
+  more?: { to: '/posts' | '/activity' | '/bookings'; label: string }
 }) {
   const headingId = useId()
   return (
@@ -96,6 +109,22 @@ function DashboardPage() {
     queryFn: () => unwrap(api.activity.$get({ query: { limit: '5' } })),
     enabled: isAdmin,
   })
+  // Bookings come with the calendar; without it the dashboard does not mention them.
+  const bookingsOn = useQuery(calendarSettingsQuery).data?.enabled === true
+  const today = todayIn(browserTimeZone())
+  const upcoming = useQuery({
+    ...bookingsListQuery({ from: today, to: addDays(today, UPCOMING_DAYS - 1) }),
+    enabled: bookingsOn,
+  })
+  const upcomingItems: DashboardItem[] = (upcoming.data?.items ?? [])
+    .filter((item) => item.status !== 'cancelled')
+    .slice(0, 6)
+    .map((item) => ({
+      key: `booking-${item.id}`,
+      title: item.customer || '(名前なし)',
+      meta: `${bookingWhen(item)} ・ ${item.formName}${item.status === 'pending' ? ' ・ 確認待ち' : ''}`,
+      link: { to: '/bookings/$id', id: item.id },
+    }))
 
   const postItems = (results: typeof postDrafts) =>
     results.flatMap((result, index) =>
@@ -189,6 +218,14 @@ function DashboardPage() {
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
+        {bookingsOn && (
+          <DashboardList
+            title="近い予約"
+            empty={`今日から ${UPCOMING_DAYS} 日間の予約はありません。`}
+            items={upcomingItems}
+            more={{ to: '/bookings', label: '予約の一覧へ' }}
+          />
+        )}
         <DashboardList
           title="下書き"
           empty="下書きはありません。"

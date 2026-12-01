@@ -17,6 +17,7 @@ const JAPANESE = /[぀-ヿ㐀-鿿]/
 /** What the server names in `"<What> not found"`, as the admin calls it. */
 const NOT_FOUND_LABELS: Record<string, string> = {
   Backup: 'バックアップ',
+  Booking: '予約',
   Category: 'カテゴリ',
   Form: 'フォーム',
   'Form submission': '送信',
@@ -59,6 +60,10 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Page path already exists': 'この URL はほかの固定ページで使われています。',
   'Page slug is reserved': 'このスラッグはシステムが使います。別のスラッグを入力してください。',
   'A site can have at most 100 staff members': '担当者は 100 人まで登録できます。',
+  'A cancelled booking cannot be confirmed':
+    '取り消した予約は確定できません。枠がほかの予約に使われている場合があるためです。',
+  'The booking changed meanwhile; reload it':
+    'ほかの操作で予約の状態が変わりました。読み込み直してください。',
   'Staff name already exists': 'この名前の担当者はすでにいます。',
   'Parent category does not exist in this post type': '選んだ親カテゴリが見つかりません。',
   'Parent page does not exist': '選んだ親ページが見つかりません。親ページを選び直してください。',

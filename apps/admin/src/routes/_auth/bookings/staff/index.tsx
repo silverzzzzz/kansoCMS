@@ -17,6 +17,11 @@ function StaffPage() {
     <div>
       <PageHeading
         title="担当者"
+        eyebrow={
+          <Link to="/bookings" className="underline underline-offset-4">
+            ← 予約
+          </Link>
+        }
         description="時間枠の予約で、お客さんに選んでもらう担当者です。担当者ごとに、同じ時間に 1 件ずつ予約を受けます。どのフォームで選べるかは、フォームの予約の設定で決めます。"
         actions={
           <Link to="/bookings/staff/new" className={buttonClass()}>

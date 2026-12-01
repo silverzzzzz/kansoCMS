@@ -1,4 +1,4 @@
-import type { FormField, SubmissionValue, SubmissionValues } from '@kanso/shared'
+import type { BookingDetail, FormField, SubmissionValue, SubmissionValues } from '@kanso/shared'
 
 export type SubmissionCsvRow = {
   id: number
@@ -21,6 +21,11 @@ function csvCell(value: string): string {
   return needsQuotes ? `"${protectedValue.replaceAll('"', '""')}"` : protectedValue
 }
 
+/** UTF-8 with a BOM and CRLF, so spreadsheet programs open Japanese text as it is. */
+function buildCsv(rows: string[][]): string {
+  return `﻿${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`
+}
+
 /** Values as stored (option values, not labels); a list of ticked boxes is joined with `, `. */
 function submissionValue(value: SubmissionValue | undefined): string {
   if (typeof value === 'boolean') return value ? 'true' : 'false'
@@ -30,7 +35,7 @@ function submissionValue(value: SubmissionValue | undefined): string {
 
 export function buildSubmissionsCsv(fields: FormField[], rows: SubmissionCsvRow[]): string {
   const header = ['id', 'createdAt', 'readAt', ...fields.map((field) => field.label)]
-  const body = [
+  return buildCsv([
     header,
     ...rows.map((row) => [
       String(row.id),
@@ -38,7 +43,52 @@ export function buildSubmissionsCsv(fields: FormField[], rows: SubmissionCsvRow[
       row.readAt?.toISOString() ?? '',
       ...fields.map((field) => submissionValue(row.dataJson[field.name])),
     ]),
-  ]
+  ])
+}
 
-  return `\uFEFF${body.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`
+/**
+ * Bookings (Phase 20), one per row. With the fields of one form, each answer
+ * has its own column; bookings of several forms share one `answers` column
+ * (`label: value / label: value`), since their fields differ.
+ */
+export function buildBookingsCsv(rows: BookingDetail[], fields: FormField[] | null): string {
+  const header = [
+    'code',
+    'status',
+    'form',
+    'startDate',
+    'endDate',
+    'startTime',
+    'endTime',
+    'staff',
+    'event',
+    'quantity',
+    'createdAt',
+    'cancelledAt',
+    ...(fields ? fields.map((field) => field.label) : ['answers']),
+  ]
+  return buildCsv([
+    header,
+    ...rows.map((row) => [
+      row.code,
+      row.status,
+      row.formName,
+      row.startDate,
+      row.endDate,
+      row.startTime ?? '',
+      row.endTime ?? '',
+      row.staffName ?? '',
+      row.eventTitle ?? '',
+      String(row.quantity),
+      row.createdAt,
+      row.cancelledAt ?? '',
+      ...(fields
+        ? fields.map((field) => submissionValue(row.answers[field.name]))
+        : [
+            row.fields
+              .map((field) => `${field.label}: ${submissionValue(row.answers[field.name])}`)
+              .join(' / '),
+          ]),
+    ]),
+  ])
 }

@@ -1,4 +1,4 @@
-import type { PublicUser, RichTextDoc } from '@kanso/shared'
+import type { BookingStatus, PublicUser, RichTextDoc } from '@kanso/shared'
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './client.ts'
 import { unwrap } from './request.ts'
@@ -328,6 +328,27 @@ export const staffMemberQuery = (id: number) =>
     queryKey: ['staff', 'detail', id] as const,
     queryFn: () =>
       unwrap(api.staff[':id'].$get({ param: { id: String(id) } })).then((data) => data.item),
+  })
+
+/** Bookings touching `from`..`to` (`YYYY-MM-DD`, inclusive), in time order (Phase 20). */
+export type BookingsListParams = {
+  from: string
+  to: string
+  formId?: string
+  status?: BookingStatus
+}
+
+export const bookingsListQuery = (params: BookingsListParams) =>
+  queryOptions({
+    queryKey: ['bookings', 'list', params] as const,
+    queryFn: () => unwrap(api.bookings.$get({ query: params })),
+  })
+
+export const bookingQuery = (id: number) =>
+  queryOptions({
+    queryKey: ['bookings', 'detail', id] as const,
+    queryFn: () =>
+      unwrap(api.bookings[':id'].$get({ param: { id: String(id) } })).then((data) => data.item),
   })
 
 /** The signed-in user's own passkeys. */

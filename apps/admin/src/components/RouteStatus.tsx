@@ -18,6 +18,7 @@ export type RecordKind =
   | 'postType'
   | 'calendarEntry'
   | 'staff'
+  | 'booking'
 
 const records: Record<
   RecordKind,
@@ -30,6 +31,7 @@ const records: Record<
       | '/menus'
       | '/post-types'
       | '/calendar'
+      | '/bookings'
       | '/bookings/staff'
     listLabel: string
     trash?: boolean
@@ -43,6 +45,7 @@ const records: Record<
   postType: { what: '投稿タイプ', list: '/post-types', listLabel: '投稿タイプの一覧へ' },
   calendarEntry: { what: '予定', list: '/calendar', listLabel: 'カレンダーへ' },
   staff: { what: '担当者', list: '/bookings/staff', listLabel: '担当者の一覧へ' },
+  booking: { what: '予約', list: '/bookings', listLabel: '予約の一覧へ' },
 }
 
 function Panel({

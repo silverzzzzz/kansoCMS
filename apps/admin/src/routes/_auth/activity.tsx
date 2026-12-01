@@ -25,6 +25,7 @@ const TARGET_LABELS: Record<string, string> = {
   api_key: 'API キー',
   auth: 'ログイン',
   backup: 'バックアップ',
+  booking: '予約',
   calendar_entry: 'カレンダー',
   category: 'カテゴリ',
   form: 'フォーム',
@@ -114,6 +115,16 @@ function targetLink(type: string, id: string | number | null, action: string): R
         </Link>
       ) : (
         <Link to="/calendar" className={linkClass}>
+          {label}
+        </Link>
+      )
+    case 'booking':
+      return record ? (
+        <Link to="/bookings/$id" params={param} className={linkClass}>
+          {label}
+        </Link>
+      ) : (
+        <Link to="/bookings" className={linkClass}>
           {label}
         </Link>
       )

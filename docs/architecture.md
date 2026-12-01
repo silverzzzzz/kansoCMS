@@ -261,6 +261,7 @@ Phase 8〜10 で既存テーブルに足した列: `pages.deleted_at` / `posts.d
 | `GET/POST /api/v1/users`, `PATCH/DELETE /api/v1/users/:id`, `POST /api/v1/users/:id/link` | ユーザーの一覧・招待・権限変更・削除・登録リンクの再発行 | セッションの `admin` のみ |
 | `GET/PATCH /api/v1/auth/profile` | 自分の著者プロフィール (slug・紹介文・アバター) | セッションのみ |
 | `GET /api/v1/calendar`, `GET/POST /api/v1/calendar/entries`, `GET/PUT/DELETE /api/v1/calendar/entries/:id`, `PUT /api/v1/settings/calendar` | カレンダー (Phase 19)。`GET /calendar` は設定 (使うかどうか・週の始まり・曜日ごとの営業時間)、`entries` は `from`〜`to` (400 日まで) に重なる予定・休業日・特別な営業時間。日付と時刻はサイトのタイムゾーンの壁時計の文字列。設定の保存は管理者のみ | 読み取りは read、書き込みは write。設定の保存はセッションの `admin` のみ |
+| `GET /api/v1/bookings`, `GET /api/v1/bookings/export.csv`, `GET/PATCH /api/v1/bookings/:id` | 予約 (Phase 20)。`from`〜`to` (400 日まで) に重なる予約を時間順に 1000 件まで (`truncated` で超えたことを示す)。`formId`・`status` で絞れる。CSV は 1 つのフォームなら項目ごとの列、すべてなら `answers` 1 列。`PATCH` は `{ status: 'confirmed' \| 'cancelled' }` で確認待ちの確定と取り消し (取り消した予約は確定できない)。予約を入れるのは公開ページだけ | 読み取りは read、確定・取り消しは write |
 | `GET /api/v1/updates`, `POST /api/v1/updates/check` | 動いているバージョンと、毎日の確認で見つかった新しいバージョン (`releases` は新しい順、`security` / `migrations` / `breaking` は全体を通した印、リンクはサーバーが組み立てる)。`check` は今すぐ確認する (直前の確認から 1 分以内は保存済みの結果を返す) | セッションの `admin` のみ |
 | `GET/POST/DELETE /api/v1/starter` | サンプルサイトの状態取得・投入 (201、投入済みは 409)・削除 (`{ removed, kept }`、未投入は 404) | セッションの `admin` のみ |
 | `POST /api/v1/public/forms/:slug/submissions` | Phase 2: Turnstile 検証 → D1 保存 → `ctx.waitUntil(email.send)`。予約フォームは 400 (予約はフォームを置いたページでだけ受ける) | 公開 (Turnstile) |

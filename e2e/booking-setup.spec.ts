@@ -44,6 +44,8 @@ test('担当者を登録し、担当者を選ぶ予約フォームとイベン�
       await page.goto('/_admin/')
       const nav = page.getByRole('navigation', { name: '管理メニュー' })
       await nav.getByRole('link', { name: '予約' }).click()
+      await expect(page.getByRole('heading', { name: '予約', level: 1 })).toBeVisible()
+      await page.getByRole('link', { name: '担当者', exact: true }).click()
       await expect(page.getByRole('heading', { name: '担当者', level: 1 })).toBeVisible()
       await page.getByRole('link', { name: '担当者を追加' }).click()
 

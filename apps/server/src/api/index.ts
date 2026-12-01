@@ -8,6 +8,7 @@ import { analytics } from './analytics.ts'
 import { apiKeys } from './api-keys.ts'
 import { auth } from './auth.ts'
 import { backups } from './backups.ts'
+import { bookings } from './bookings.ts'
 import { calendar } from './calendar.ts'
 import { forms } from './forms.ts'
 import { media } from './media.ts'
@@ -43,6 +44,7 @@ const protectedApi = new Hono<AppEnv>()
   .route('/analytics', analytics)
   .route('/api-keys', apiKeys)
   .route('/backups', backups)
+  .route('/bookings', bookings)
   .route('/calendar', calendar)
   .route('/forms', forms)
   .route('/media', media)
