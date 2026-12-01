@@ -168,9 +168,14 @@ test('カーソルを末尾に移した直後の改行で、選択していた�
     content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
   })
   const body = page.getByRole('textbox', { name: '本文', exact: true })
-  await body.press('Control+End')
-  await body.press('Shift+Home')
-  await expect(page.getByRole('group', { name: '選択した文字の書式' })).toBeVisible()
+  const bubble = page.getByRole('group', { name: '選択した文字の書式' })
+  // Keys pressed at machine speed right after the editor takes the focus can race
+  // ProseMirror's selection sync: about 1 run in 20, Shift+Home then selects nothing.
+  await expect(async () => {
+    await body.press('Control+End')
+    await body.press('Shift+Home')
+    await expect(bubble).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
   // Move the native caret in the same event turn so selectionchange cannot precede Enter.
   await body.evaluate((element) => {
     element.addEventListener('keydown', () => document.getSelection()?.collapseToEnd(), {
