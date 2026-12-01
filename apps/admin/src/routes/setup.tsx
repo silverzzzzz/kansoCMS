@@ -8,6 +8,7 @@ import { ApiError } from '../api/errors.ts'
 import { meQueryOptions, setupStatusQueryOptions } from '../api/queries.ts'
 import { unwrap } from '../api/request.ts'
 import { BrandLogo } from '../components/BrandLogo.tsx'
+import { inputClass } from '../components/ui.tsx'
 import {
   createPasskey,
   defaultPasskeyName,
@@ -236,7 +237,7 @@ function Field({ label, name, type = 'text', ...props }: FieldProps) {
     <label className="block text-sm font-medium text-neutral-800">
       {label}
       <input
-        className="mt-2 block w-full border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950 sm:text-sm"
+        className={`${inputClass} placeholder:text-neutral-400`}
         name={name}
         type={type}
         {...props}

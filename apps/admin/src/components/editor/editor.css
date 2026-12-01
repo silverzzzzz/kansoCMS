@@ -70,10 +70,36 @@
   opacity: 0.45;
 }
 
-:is(.editor-frame, .editor-selection-menu)
-  :is(button, select, input, textarea, summary, .tiptap):focus-visible {
+/* Toolbar controls. Text fields use .admin-field (styles.css) and the body uses the frame below. */
+:is(.editor-frame, .editor-selection-menu) :is(button, select, summary):focus-visible {
   outline: 2px solid var(--color-neutral-700);
   outline-offset: -2px;
+}
+
+/*
+ * The body is a text field too: while it has the focus, the whole frame gets the
+ * blue shadow of the other fields instead of its border. The transparent outline
+ * is what forced colours (Windows high contrast) draw, since they drop shadows.
+ */
+.editor-frame {
+  transition-property: border-color, box-shadow;
+  transition-duration: 150ms;
+}
+
+.editor-frame .tiptap:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.editor-frame:has(.tiptap:focus) {
+  border-color: transparent;
+  box-shadow: var(--admin-field-focus-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-frame {
+    transition: none;
+  }
 }
 
 .editor-selection-menu,
@@ -115,12 +141,11 @@
   gap: 0.5rem;
 }
 
+/* Border, background and focus come from .admin-field; this file is not in a cascade layer, so it must not set them. */
 .editor-link-panel input:not([type="checkbox"]),
 .editor-node-controls :is(input, textarea) {
   min-inline-size: 0;
   inline-size: 100%;
-  background: white;
-  border: 1px solid var(--color-neutral-400);
   padding: 0.375rem;
 }
 

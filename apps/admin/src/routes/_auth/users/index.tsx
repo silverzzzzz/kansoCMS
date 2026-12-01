@@ -261,7 +261,7 @@ function UsersPage() {
                 <td className="px-4 py-3 text-neutral-600">{item.email}</td>
                 <td className="px-4 py-3">
                   <select
-                    className="border border-neutral-300 bg-white px-2 py-1.5 text-sm"
+                    className="admin-field px-2 py-1.5 text-sm"
                     aria-label={`${item.name} の権限`}
                     value={item.role}
                     disabled={changeRole.isPending}

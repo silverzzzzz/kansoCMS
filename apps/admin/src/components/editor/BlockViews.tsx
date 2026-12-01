@@ -19,6 +19,7 @@ export function ImageView({ node, updateAttributes }: NodeViewProps) {
         <label htmlFor={id}>代替テキスト</label>
         <input
           id={id}
+          className="admin-field"
           value={node.attrs.alt ?? ''}
           onChange={(event) => updateAttributes({ alt: event.target.value })}
           onKeyDown={(event) => {
@@ -40,6 +41,7 @@ export function HtmlView({ node, updateAttributes }: NodeViewProps) {
         <label htmlFor={id}>HTML ソース</label>
         <textarea
           id={id}
+          className="admin-field"
           rows={5}
           spellCheck={false}
           value={node.attrs.html}

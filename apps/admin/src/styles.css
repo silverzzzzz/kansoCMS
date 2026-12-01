@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    /* The focus shadow of text fields (.admin-field) and of the body editor (editor.css). */
+    --admin-field-focus-shadow:
+      0 0 0 1px var(--color-blue-500),
+      0 0 0 3px color-mix(in oklab, var(--color-blue-500) 30%, transparent),
+      0 0 10px 3px color-mix(in oklab, var(--color-blue-500) 35%, transparent);
+  }
+
   input[type="checkbox"],
   input[type="radio"] {
     inline-size: 1.125rem;
@@ -11,6 +19,39 @@
 }
 
 @layer components {
+  /*
+   * Text fields: every input, textarea and select of a form (`inputClass` in
+   * components/ui.tsx, and the fields inside the body editor). At rest a thin
+   * grey border marks the field; on focus the border goes and a blue shadow
+   * takes its place. Its inner line is solid so the focus stays visible on
+   * white and on the grey page background alike. With forced colours (Windows
+   * high contrast) shadows are not drawn, and the transparent outline becomes
+   * the focus mark instead.
+   */
+  .admin-field {
+    border: 1px solid var(--color-neutral-300);
+    background-color: white;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition-property: border-color, box-shadow;
+    transition-duration: 150ms;
+  }
+
+  .admin-field:focus {
+    border-color: transparent;
+    box-shadow: var(--admin-field-focus-shadow);
+  }
+
+  .admin-field:disabled {
+    background-color: var(--color-neutral-100);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .admin-field {
+      transition: none;
+    }
+  }
+
   .admin-drawer {
     position: fixed;
     inset: 0;

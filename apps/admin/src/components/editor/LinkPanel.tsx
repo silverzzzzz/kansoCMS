@@ -74,6 +74,7 @@ export function LinkPanel({ editor, close }: { editor: Editor; close: () => void
         <input
           id={id}
           ref={input}
+          className="admin-field"
           value={value}
           inputMode="url"
           autoComplete="off"

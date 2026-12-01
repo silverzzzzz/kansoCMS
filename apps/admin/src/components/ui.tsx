@@ -6,9 +6,8 @@ import {
   useId,
 } from 'react'
 
-export const inputClass =
-  'mt-2 block w-full border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none ' +
-  'focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950 disabled:bg-neutral-100 sm:text-sm'
+/** Every text field of the admin: border, background and the blue focus shadow come from `.admin-field` (styles.css). */
+export const inputClass = 'admin-field mt-2 block w-full px-3 py-2.5 text-base sm:text-sm'
 
 const buttonVariants = {
   primary: 'border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800',

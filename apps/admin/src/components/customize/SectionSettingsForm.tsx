@@ -141,7 +141,7 @@ export function SectionSettingsForm({
                 <TextField
                   {...props}
                   type="color"
-                  className="mt-2 block h-9 w-12"
+                  className="admin-field mt-2 block h-9 w-12 p-0.5"
                   value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : '#888888'}
                   onChange={(event) => onChange(field.name, event.target.value)}
                 />
