@@ -39,6 +39,32 @@ describe('form builder', () => {
     expect(changed).not.toHaveProperty('maxLength')
   })
 
+  it('keeps the options when switching between option types', () => {
+    const select = {
+      ...newField('select', []),
+      options: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ],
+    }
+    expect(changeFieldType(select, 'radio')).toMatchObject({
+      type: 'radio',
+      options: select.options,
+    })
+    expect(changeFieldType(select, 'checkboxes')).toMatchObject({
+      type: 'checkboxes',
+      options: select.options,
+    })
+    expect(changeFieldType(select, 'number')).toMatchObject({
+      type: 'number',
+      min: null,
+      max: null,
+      integer: true,
+    })
+    expect(changeFieldType(select, 'date')).not.toHaveProperty('options')
+    expect(newField('radio', [])).toMatchObject({ options: [{ value: 'option_1', label: '' }] })
+  })
+
   it('moves fields without mutating the source array', () => {
     const fields = [newField('text', []), newField('email', [newField('text', [])])]
     const moved = moveField(fields, 1, -1)

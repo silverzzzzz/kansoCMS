@@ -1,4 +1,4 @@
-import type { FormField, SubmissionValues } from '@kanso/shared'
+import { type FormField, type SubmissionValues, submissionValueText } from '@kanso/shared'
 
 export type SubmissionNotificationInput = {
   form: { name: string; fields: FormField[] }
@@ -23,10 +23,9 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-function displayValue(value: string | boolean | undefined): string {
-  if (value === true) return 'Yes'
-  if (value === false) return 'No'
-  return value ?? ''
+/** Option labels rather than values: the mail is read by people. */
+function displayValue(field: FormField, values: SubmissionValues): string {
+  return submissionValueText(field, values[field.name], { yes: 'Yes', no: 'No', separator: ', ' })
 }
 
 export function buildSubmissionNotification({
@@ -38,14 +37,14 @@ export function buildSubmissionNotification({
 }: SubmissionNotificationInput): SubmissionNotification {
   const subject = `[${siteTitle}] ${form.name}`
   const text = [
-    ...form.fields.map((field) => `${field.label}: ${displayValue(values[field.name])}`),
+    ...form.fields.map((field) => `${field.label}: ${displayValue(field, values)}`),
     '',
     `Submission #${submissionId}`,
     adminUrl,
   ].join('\n')
   const rows = form.fields
     .map((field) => {
-      const value = escapeHtml(displayValue(values[field.name])).replace(/\r\n|\r|\n/g, '<br>')
+      const value = escapeHtml(displayValue(field, values)).replace(/\r\n|\r|\n/g, '<br>')
       return `<tr><th scope="row">${escapeHtml(field.label)}</th><td>${value}</td></tr>`
     })
     .join('')

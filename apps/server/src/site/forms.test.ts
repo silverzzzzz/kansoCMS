@@ -159,3 +159,61 @@ describe('expandForms', () => {
     expect(html).toContain('<button type="submit">送信</button>')
   })
 })
+
+describe('choice, date and number fields', () => {
+  const choices: PublicForm = {
+    ...form,
+    slug: 'survey',
+    fieldsJson: formFieldListSchema.parse([
+      {
+        type: 'radio',
+        name: 'plan',
+        label: 'Plan',
+        required: true,
+        options: [
+          { value: 'basic', label: 'Basic' },
+          { value: 'pro', label: 'Pro' },
+        ],
+      },
+      {
+        type: 'checkboxes',
+        name: 'topics',
+        label: 'Topics',
+        options: [
+          { value: 'news', label: 'News' },
+          { value: 'events', label: 'Events' },
+        ],
+      },
+      { type: 'date', name: 'day', label: 'Day' },
+      { type: 'number', name: 'people', label: 'People', min: 1, max: 8 },
+      { type: 'number', name: 'ratio', label: 'Ratio', integer: false },
+    ]),
+  }
+
+  it('renders groups as fieldsets and keeps what was chosen', () => {
+    const html = expandForms(
+      '<div data-kanso-form="survey"></div>',
+      new Map([['survey', choices]]),
+      {
+        action: '/survey',
+        turnstileSiteKey: null,
+        messages: en.form,
+        state: { slug: 'survey', values: { plan: 'pro', topics: ['events'], day: '2026-12-24' } },
+      },
+    )
+
+    expect(html).toContain('<legend>Plan<span aria-hidden="true"> *</span></legend>')
+    expect(html).toMatch(/type="radio" name="plan" id="kanso-survey-plan-1" value="pro" checked=""/)
+    expect(html).not.toMatch(/value="basic" checked/)
+    expect(html).toMatch(
+      /type="checkbox" name="topics" id="kanso-survey-topics-1" value="events" checked=""/,
+    )
+    expect(html).toContain('<label for="kanso-survey-topics-0">News</label>')
+    expect(html).toContain('type="date" name="day" id="kanso-survey-day"')
+    expect(html).toContain('value="2026-12-24"')
+    expect(html).toMatch(
+      /type="number" name="people"[^>]*inputmode="numeric" min="1" max="8" step="1"/,
+    )
+    expect(html).toMatch(/type="number" name="ratio"[^>]*inputmode="decimal"[^>]*step="any"/)
+  })
+})

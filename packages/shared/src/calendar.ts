@@ -1,5 +1,8 @@
 import { z } from 'zod'
+import { isCalendarDate } from './dates.ts'
 import { redirectUrlSchema } from './forms.ts'
+
+export { isCalendarDate }
 
 /**
  * Calendar (Phase 19). Dates and times are wall-clock strings in the site's
@@ -7,21 +10,6 @@ import { redirectUrlSchema } from './forms.ts'
  * and converting it to UTC would move it whenever the zone or its daylight
  * saving rules change. Strings in these formats also sort chronologically.
  */
-
-/** `YYYY-MM-DD` that names a real day. */
-export function isCalendarDate(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return false
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  const date = new Date(Date.UTC(year, month - 1, day))
-  return (
-    year >= 1970 &&
-    year <= 9999 &&
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  )
-}
 
 export const calendarDateSchema = z.string().refine(isCalendarDate, 'Use a date as YYYY-MM-DD')
 /** `HH:MM`, 00:00-23:59. */

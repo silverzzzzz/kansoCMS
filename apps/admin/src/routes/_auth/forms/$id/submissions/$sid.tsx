@@ -1,4 +1,4 @@
-import type { FormField } from '@kanso/shared'
+import { type FormField, type SubmissionValue, submissionValueText } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -15,17 +15,18 @@ import { formatDateTime } from '../../../../../lib/datetime.ts'
 import { defaultPasskeyName } from '../../../../../lib/passkey.ts'
 import { loadRecord, recordId } from '../../../../../lib/route-records.ts'
 
-function displayValue(value: string | boolean | undefined): string {
-  if (typeof value === 'boolean') return value ? 'はい' : 'いいえ'
+const WORDS = { yes: 'はい', no: 'いいえ', separator: '、' }
+
+function displayValue(value: SubmissionValue | undefined): string {
+  if (typeof value === 'boolean') return value ? WORDS.yes : WORDS.no
+  if (Array.isArray(value)) return value.join(WORDS.separator) || '—'
   return value === undefined ? '—' : value
 }
 
-/** A select stores the option's value; show the label the visitor chose. */
-function fieldValue(field: FormField, value: string | boolean | undefined): string {
-  if (field.type === 'select' && typeof value === 'string') {
-    return field.options.find((option) => option.value === value)?.label ?? value
-  }
-  return displayValue(value)
+/** Options are stored by value; show the labels the visitor chose. */
+function fieldValue(field: FormField, value: SubmissionValue | undefined): string {
+  if (value === undefined) return '—'
+  return submissionValueText(field, value, WORDS) || '—'
 }
 
 const regionNames = new Intl.DisplayNames(['ja'], { type: 'region' })

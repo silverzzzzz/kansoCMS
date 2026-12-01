@@ -1,4 +1,4 @@
-import type { FormField, SubmissionValues } from '@kanso/shared'
+import type { FormField, SubmissionValue, SubmissionValues } from '@kanso/shared'
 
 export type SubmissionCsvRow = {
   id: number
@@ -21,8 +21,10 @@ function csvCell(value: string): string {
   return needsQuotes ? `"${protectedValue.replaceAll('"', '""')}"` : protectedValue
 }
 
-function submissionValue(value: string | boolean | undefined): string {
+/** Values as stored (option values, not labels); a list of ticked boxes is joined with `, `. */
+function submissionValue(value: SubmissionValue | undefined): string {
   if (typeof value === 'boolean') return value ? 'true' : 'false'
+  if (Array.isArray(value)) return value.join(', ')
   return value ?? ''
 }
 

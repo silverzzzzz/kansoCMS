@@ -163,6 +163,11 @@ export const ja: SiteMessages = {
     email: 'メールアドレスの形式が正しくありません',
     tel: '電話番号の形式が正しくありません',
     select: '選択肢から選んでください',
+    date: '日付を入力してください',
+    number: '数字を入力してください',
+    integer: '整数を入力してください',
+    min: (n) => `${n} 以上を入力してください`,
+    max: (n) => `${n} 以下を入力してください`,
   },
   calendar: {
     previous: '前の月',

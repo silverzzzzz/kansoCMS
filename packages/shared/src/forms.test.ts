@@ -9,6 +9,7 @@ import {
   redirectUrlSchema,
   type SubmissionMessages,
   submissionSchemaFor,
+  submissionValueText,
   updateFormSchema,
 } from './forms.ts'
 
@@ -30,7 +31,7 @@ const fields: FormField[] = formFieldListSchema.parse([
 
 describe('form field schemas', () => {
   it('rejects an unknown field type', () => {
-    expect(formFieldSchema.safeParse({ type: 'number', name: 'age', label: 'Age' }).success).toBe(
+    expect(formFieldSchema.safeParse({ type: 'color', name: 'tone', label: 'Tone' }).success).toBe(
       false,
     )
   })
@@ -168,6 +169,11 @@ describe('submissionSchemaFor', () => {
       email: 'email-custom',
       tel: 'tel-custom',
       select: 'select-custom',
+      date: 'date-custom',
+      number: 'number-custom',
+      integer: 'integer-custom',
+      min: (n) => `min-${n}`,
+      max: (n) => `max-value-${n}`,
     }
     const customFields = formFieldListSchema.parse([
       { type: 'text', name: 'required_text', label: 'Required', required: true, maxLength: 5 },
@@ -207,4 +213,90 @@ describe('submissionSchemaFor', () => {
       expect(schema.parse({ name: 'Alice', email: '', topic: '', consent }).consent).toBe(true)
     },
   )
+})
+
+describe('radio, checkboxes, date and number fields', () => {
+  const options = [
+    { value: 'a', label: 'エー' },
+    { value: 'b', label: 'ビー' },
+    { value: 'c', label: 'シー' },
+  ]
+  const fields = formFieldListSchema.parse([
+    { type: 'radio', name: 'plan', label: 'プラン', required: true, options },
+    { type: 'checkboxes', name: 'topics', label: '関心', options },
+    { type: 'checkboxes', name: 'must', label: '必須の選択', required: true, options },
+    { type: 'date', name: 'day', label: '希望日' },
+    { type: 'number', name: 'people', label: '人数', min: 1, max: 8 },
+    { type: 'number', name: 'ratio', label: '割合', integer: false },
+  ])
+  const schema = submissionSchemaFor(fields)
+  const valid = { plan: 'a', must: 'b', day: '2026-12-24', people: '2', ratio: '0.5' }
+
+  it('reads valid answers, with the ticked options in their own order', () => {
+    expect(schema.parse({ ...valid, topics: ['c', 'a', 'a'] })).toEqual({
+      plan: 'a',
+      topics: ['a', 'c'],
+      must: ['b'],
+      day: '2026-12-24',
+      people: '2',
+      ratio: '0.5',
+    })
+    expect(schema.parse(valid).topics).toEqual([])
+  })
+
+  it('names what is wrong with each kind', () => {
+    const result = schema.safeParse({
+      plan: 'z',
+      topics: ['a', 'z'],
+      must: [],
+      day: '2026-02-30',
+      people: '9',
+      ratio: '1e3',
+    })
+    expect(result.success).toBe(false)
+    if (result.success) return
+    const messages = Object.fromEntries(
+      result.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+    )
+    expect(messages).toEqual({
+      plan: 'Select a valid option',
+      topics: 'Select a valid option',
+      must: 'This field is required',
+      day: 'Enter a date',
+      people: 'Enter 8 or less',
+      ratio: 'Enter a number',
+    })
+    const whole = schema.safeParse({ ...valid, people: '2.5' })
+    expect(whole.success ? '' : whole.error.issues[0]?.message).toBe('Enter a whole number')
+    const low = schema.safeParse({ ...valid, people: '0' })
+    expect(low.success ? '' : low.error.issues[0]?.message).toBe('Enter 1 or more')
+  })
+
+  it('keeps empty optional answers empty', () => {
+    const optional = submissionSchemaFor(
+      formFieldListSchema.parse([
+        { type: 'radio', name: 'plan', label: 'プラン', options },
+        { type: 'date', name: 'day', label: '希望日' },
+        { type: 'number', name: 'people', label: '人数' },
+      ]),
+    )
+    expect(optional.parse({})).toEqual({ plan: '', day: '', people: '' })
+  })
+
+  it('rejects a minimum above the maximum', () => {
+    expect(
+      formFieldListSchema.safeParse([{ type: 'number', name: 'n', label: 'N', min: 5, max: 1 }])
+        .success,
+    ).toBe(false)
+  })
+
+  it('shows option labels and lists as words', () => {
+    const words = { yes: 'はい', no: 'いいえ', separator: '、' }
+    const [plan, topics] = fields
+    if (!plan || !topics) throw new Error('fields missing')
+    expect(submissionValueText(plan, 'b', words)).toBe('ビー')
+    expect(submissionValueText(topics, ['a', 'c'], words)).toBe('エー、シー')
+    expect(submissionValueText(topics, [], words)).toBe('')
+    expect(submissionValueText(plan, 'gone', words)).toBe('gone')
+  })
 })

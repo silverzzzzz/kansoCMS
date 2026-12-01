@@ -1,4 +1,4 @@
-import type { FormField, SubmissionValues } from '@kanso/shared'
+import type { FormField, SubmissionValue, SubmissionValues } from '@kanso/shared'
 import type { Context } from 'hono'
 import type { AppEnv } from '../env.ts'
 import type { PublicForm } from '../forms/submit.ts'
@@ -32,10 +32,15 @@ function describedBy(field: FormField, error: string | undefined, id: string): s
   return ids.length > 0 ? ids.join(' ') : undefined
 }
 
-function fieldValue(values: SubmissionValues | undefined, field: FormField): string | boolean {
+function fieldValue(values: SubmissionValues | undefined, field: FormField): SubmissionValue {
   const value = values?.[field.name]
   if (field.type === 'checkbox') return typeof value === 'boolean' ? value : false
+  if (field.type === 'checkboxes') return Array.isArray(value) ? value : []
   return typeof value === 'string' ? value : ''
+}
+
+function Required({ field }: { field: FormField }) {
+  return field.required ? <span aria-hidden="true"> *</span> : null
 }
 
 function FieldHelp({ field, id }: { field: FormField; id: string }) {
@@ -133,6 +138,39 @@ export function KansoForm({
           )
         }
 
+        if (field.type === 'radio' || field.type === 'checkboxes') {
+          // A group of choices: the legend names the question, each label one answer.
+          const multiple = field.type === 'checkboxes'
+          const chosen = Array.isArray(value) ? value : [String(value)]
+          return (
+            <fieldset
+              class="kanso-form__field kanso-form__choices"
+              aria-describedby={ariaDescribedBy}
+              aria-invalid={error ? 'true' : undefined}
+            >
+              <legend>
+                {field.label}
+                <Required field={field} />
+              </legend>
+              {field.options.map((option, index) => (
+                <div class="kanso-form__checkbox">
+                  <input
+                    type={multiple ? 'checkbox' : 'radio'}
+                    name={field.name}
+                    id={`${id}-${index}`}
+                    value={option.value}
+                    checked={chosen.includes(option.value)}
+                    required={!multiple && field.required}
+                  />
+                  <label for={`${id}-${index}`}>{option.label}</label>
+                </div>
+              ))}
+              <FieldHelp field={field} id={id} />
+              <FieldError error={error} id={id} />
+            </fieldset>
+          )
+        }
+
         return (
           <div class="kanso-form__field">
             <label for={id}>
@@ -169,6 +207,23 @@ export function KansoForm({
                   </option>
                 ))}
               </select>
+            ) : field.type === 'date' || field.type === 'number' ? (
+              <input
+                type={field.type}
+                name={field.name}
+                id={id}
+                inputmode={
+                  field.type === 'number' ? (field.integer ? 'numeric' : 'decimal') : undefined
+                }
+                min={field.type === 'number' ? (field.min ?? undefined) : undefined}
+                max={field.type === 'number' ? (field.max ?? undefined) : undefined}
+                step={field.type === 'number' ? (field.integer ? 1 : 'any') : undefined}
+                placeholder={field.placeholder ?? undefined}
+                required={field.required}
+                value={String(value)}
+                aria-describedby={ariaDescribedBy}
+                aria-invalid={error ? 'true' : undefined}
+              />
             ) : (
               <input
                 type={field.type}
@@ -239,6 +294,10 @@ export function draftValues(form: PublicForm, raw: Record<string, unknown>): Sub
   return Object.fromEntries(
     form.fieldsJson.map((field) => {
       const value = raw[field.name]
+      if (field.type === 'checkboxes') {
+        const list = Array.isArray(value) ? value : value === undefined ? [] : [value]
+        return [field.name, list.filter((item): item is string => typeof item === 'string')]
+      }
       if (field.type === 'checkbox') {
         return [
           field.name,

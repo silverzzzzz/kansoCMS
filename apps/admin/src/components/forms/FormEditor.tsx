@@ -31,11 +31,26 @@ const fieldTypeLabels: Record<FormFieldType, string> = {
   email: 'メールアドレス',
   tel: '電話番号',
   textarea: '複数行テキスト',
-  select: '選択肢',
-  checkbox: 'チェックボックス',
+  select: 'プルダウン (1 つ選ぶ)',
+  radio: 'ラジオボタン (1 つ選ぶ)',
+  checkbox: 'チェックボックス (同意など 1 つ)',
+  checkboxes: 'チェックボックス (いくつでも選ぶ)',
+  date: '日付',
+  number: '数字',
 }
 
-function nextOptionValue(field: Extract<FormField, { type: 'select' }>): string {
+type OptionField = Extract<FormField, { options: unknown }>
+
+function hasOptions(field: FormField): field is OptionField {
+  return 'options' in field
+}
+
+/** Fields whose control shows a placeholder. */
+function usesPlaceholder(field: FormField): boolean {
+  return ['text', 'email', 'tel', 'textarea', 'number'].includes(field.type)
+}
+
+function nextOptionValue(field: OptionField): string {
   const values = new Set(field.options.map((option) => option.value))
   let index = 1
   while (values.has(`option_${index}`)) index += 1
@@ -373,18 +388,20 @@ export function FormEditor({
                       />
                       必須
                     </label>
-                    <Field label="プレースホルダー" error={errors[`${prefix}.placeholder`]}>
-                      <input
-                        className={inputClass}
-                        value={field.placeholder ?? ''}
-                        onChange={(event) =>
-                          updateField(index, (current) => ({
-                            ...current,
-                            placeholder: event.target.value || null,
-                          }))
-                        }
-                      />
-                    </Field>
+                    {usesPlaceholder(field) && (
+                      <Field label="プレースホルダー" error={errors[`${prefix}.placeholder`]}>
+                        <input
+                          className={inputClass}
+                          value={field.placeholder ?? ''}
+                          onChange={(event) =>
+                            updateField(index, (current) => ({
+                              ...current,
+                              placeholder: event.target.value || null,
+                            }))
+                          }
+                        />
+                      </Field>
+                    )}
                     <Field label="ヘルプ" error={errors[`${prefix}.help`]}>
                       <input
                         className={inputClass}
@@ -415,6 +432,66 @@ export function FormEditor({
                         />
                       </Field>
                     )}
+                    {field.type === 'number' && (
+                      <>
+                        <Field label="最小値 (任意)" error={errors[`${prefix}.min`]}>
+                          <input
+                            className={inputClass}
+                            type="number"
+                            step="any"
+                            value={field.min ?? ''}
+                            onChange={(event) =>
+                              updateField(index, (current) =>
+                                current.type === 'number'
+                                  ? {
+                                      ...current,
+                                      min:
+                                        event.target.value === ''
+                                          ? null
+                                          : Number(event.target.value),
+                                    }
+                                  : current,
+                              )
+                            }
+                          />
+                        </Field>
+                        <Field label="最大値 (任意)" error={errors[`${prefix}.max`]}>
+                          <input
+                            className={inputClass}
+                            type="number"
+                            step="any"
+                            value={field.max ?? ''}
+                            onChange={(event) =>
+                              updateField(index, (current) =>
+                                current.type === 'number'
+                                  ? {
+                                      ...current,
+                                      max:
+                                        event.target.value === ''
+                                          ? null
+                                          : Number(event.target.value),
+                                    }
+                                  : current,
+                              )
+                            }
+                          />
+                        </Field>
+                        <label className="flex items-center gap-2 self-end py-2 text-sm font-medium text-neutral-800">
+                          <input
+                            type="checkbox"
+                            checked={field.integer}
+                            onChange={(event) =>
+                              updateField(index, (current) =>
+                                current.type === 'number'
+                                  ? { ...current, integer: event.target.checked }
+                                  : current,
+                              )
+                            }
+                          />
+                          整数だけ受け付ける
+                        </label>
+                      </>
+                    )}
                     {field.type === 'textarea' && (
                       <Field label="行数" error={errors[`${prefix}.rows`]}>
                         <input
@@ -435,8 +512,8 @@ export function FormEditor({
                     )}
                   </div>
 
-                  {field.type === 'select' && (
-                    <div className="mt-5 border-t border-neutral-200 pt-5">
+                  {hasOptions(field) && (
+                    <div hidden={!expanded} className="mt-5 border-t border-neutral-200 pt-5">
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-sm font-semibold">選択肢</h3>
                         <Button
@@ -446,7 +523,7 @@ export function FormEditor({
                           disabled={field.options.length >= 50}
                           onClick={() =>
                             updateField(index, (current) =>
-                              current.type === 'select'
+                              hasOptions(current)
                                 ? {
                                     ...current,
                                     options: [
@@ -483,7 +560,7 @@ export function FormEditor({
                                 required
                                 onChange={(event) =>
                                   updateField(index, (current) =>
-                                    current.type === 'select'
+                                    hasOptions(current)
                                       ? {
                                           ...current,
                                           options: current.options.map(
@@ -508,7 +585,7 @@ export function FormEditor({
                                 required
                                 onChange={(event) =>
                                   updateField(index, (current) =>
-                                    current.type === 'select'
+                                    hasOptions(current)
                                       ? {
                                           ...current,
                                           options: current.options.map(
@@ -530,7 +607,7 @@ export function FormEditor({
                                 variant="secondary"
                                 onClick={() =>
                                   updateField(index, (current) =>
-                                    current.type === 'select'
+                                    hasOptions(current)
                                       ? {
                                           ...current,
                                           options: current.options.filter(

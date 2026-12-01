@@ -45,18 +45,7 @@ export function newField(type: FormFieldType, existing: FormField[]): FormField 
     placeholder: null,
     help: null,
   }
-  switch (type) {
-    case 'text':
-    case 'email':
-    case 'tel':
-      return { ...base, type, maxLength: 200 }
-    case 'textarea':
-      return { ...base, type, maxLength: 2000, rows: 5 }
-    case 'select':
-      return { ...base, type, options: [{ value: 'option_1', label: '' }] }
-    case 'checkbox':
-      return { ...base, type }
-  }
+  return withDefaults(base, type, [])
 }
 
 export function emptyDraft(): FormDraft {
@@ -83,8 +72,13 @@ export function draftFromForm(form: FormItem): FormDraft {
   }
 }
 
-export function changeFieldType(field: FormField, type: FormFieldType): FormField {
-  const base = baseField(field, type)
+/** The settings each type needs; a list of options carries over between option types. */
+function withDefaults(
+  base: ReturnType<typeof baseField>,
+  type: FormFieldType,
+  options: { value: string; label: string }[],
+): FormField {
+  const choices = options.length > 0 ? options : [{ value: 'option_1', label: '' }]
   switch (type) {
     case 'text':
     case 'email':
@@ -93,10 +87,19 @@ export function changeFieldType(field: FormField, type: FormFieldType): FormFiel
     case 'textarea':
       return { ...base, type, maxLength: 2000, rows: 5 }
     case 'select':
-      return { ...base, type, options: [{ value: 'option_1', label: '' }] }
+    case 'radio':
+    case 'checkboxes':
+      return { ...base, type, options: choices }
     case 'checkbox':
+    case 'date':
       return { ...base, type }
+    case 'number':
+      return { ...base, type, min: null, max: null, integer: true }
   }
+}
+
+export function changeFieldType(field: FormField, type: FormFieldType): FormField {
+  return withDefaults(baseField(field, type), type, 'options' in field ? field.options : [])
 }
 
 export function moveField(fields: FormField[], index: number, delta: number): FormField[] {

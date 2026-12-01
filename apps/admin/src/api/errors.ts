@@ -101,6 +101,7 @@ const KNOWN_MESSAGES: Record<string, string> = {
   'Default must be a valid option or empty': '既定値は選択肢のどれかにするか、空にしてください。',
   'Field names must be unique': '名前がほかの項目と重なっています。',
   'Max must be at least min': '最大値は最小値以上にしてください。',
+  'The maximum must not be below the minimum': '最大値は最小値以上にしてください。',
   'Option values must be unique': '値がほかの選択肢と重なっています。',
   'Path is required': 'パスを入力してください。',
   'Path must not contain spaces, ? or #': 'パスに空白・?・# は使えません。',

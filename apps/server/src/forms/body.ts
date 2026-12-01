@@ -11,10 +11,15 @@ function checkContentLength(request: Request): void {
   if (header !== null && Number(header) > MAX_BODY_BYTES) bodyTooLarge()
 }
 
-function formDataValues(formData: FormData): Record<string, unknown> {
+/** Name/value pairs as an object. A name sent more than once becomes a list. */
+function pairValues(pairs: Iterable<[string, unknown]>): Record<string, unknown> {
   const raw: Record<string, unknown> = {}
-  for (const [key, value] of formData) {
-    if (typeof value === 'string') raw[key] = value
+  for (const [key, value] of pairs) {
+    if (typeof value !== 'string') continue
+    // Ticked boxes of one group share a name; keep every value, not just the last.
+    const current = raw[key]
+    raw[key] =
+      current === undefined ? value : [...(Array.isArray(current) ? current : [current]), value]
   }
   return raw
 }
@@ -71,7 +76,7 @@ export async function parseBody(request: Request): Promise<Record<string, unknow
     return jsonValues(new TextDecoder().decode(bytes))
   }
   if (contentType === 'application/x-www-form-urlencoded') {
-    return Object.fromEntries(new URLSearchParams(new TextDecoder().decode(bytes)))
+    return pairValues(new URLSearchParams(new TextDecoder().decode(bytes)))
   }
   if (contentType === 'multipart/form-data') {
     try {
@@ -80,7 +85,7 @@ export async function parseBody(request: Request): Promise<Record<string, unknow
         headers: { 'content-type': request.headers.get('content-type') ?? '' },
         body: bytes,
       })
-      return formDataValues(await parsed.formData())
+      return pairValues(await parsed.formData())
     } catch {
       throw KansoError.validation('Invalid request body')
     }

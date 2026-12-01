@@ -1,3 +1,4 @@
+import type { SubmissionValue } from '@kanso/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { api } from '../../../../../api/client.ts'
@@ -25,8 +26,9 @@ function queryParams(search: SubmissionSearch): SubmissionsListParams {
   }
 }
 
-function displayValue(value: string | boolean | undefined): string {
+function displayValue(value: SubmissionValue | undefined): string {
   if (typeof value === 'boolean') return value ? 'はい' : 'いいえ'
+  if (Array.isArray(value)) return value.join('、') || '—'
   return value || '—'
 }
 

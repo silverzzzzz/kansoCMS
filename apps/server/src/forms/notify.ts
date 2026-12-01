@@ -30,7 +30,9 @@ function notificationValues(form: PublicForm, submission: Submission): Submissio
   const values: SubmissionValues = {}
   for (const field of form.fieldsJson) {
     const value = submission.dataJson[field.name]
-    if (typeof value === 'string' || typeof value === 'boolean') values[field.name] = value
+    if (typeof value === 'string' || typeof value === 'boolean' || Array.isArray(value)) {
+      values[field.name] = value
+    }
   }
   return values
 }
