@@ -6,6 +6,7 @@ import { createDb } from './db/client.ts'
 import { activityService } from './services/activity.ts'
 import { analyticsService } from './services/analytics.ts'
 import { authService } from './services/auth.ts'
+import { bookingsService } from './services/bookings.ts'
 import { cacheVersionService } from './services/cache-version.ts'
 import { calendarService } from './services/calendar.ts'
 import { formsService } from './services/forms.ts'
@@ -61,6 +62,7 @@ export function createKanso(bindings: KansoBindings) {
     activity: activityService(db),
     analytics: analyticsService(db),
     auth: authService(db),
+    bookings: bookingsService(db),
     cacheVersion: cacheVersionService(db),
     calendar: calendarService(db),
     forms: formsService(db),

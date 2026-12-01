@@ -211,28 +211,38 @@ export function weekdayOf(date: string): Weekday {
   return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()] ?? 'sun'
 }
 
-/** Today in `timeZone` (an IANA name; an unknown one falls back to UTC). */
-export function todayIn(timeZone: string, now = new Date()): string {
+function wallClockParts(timeZone: string, now: Date, withTime: boolean): Record<string, string> {
+  const options: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    ...(withTime ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}),
+  }
   let formatter: Intl.DateTimeFormat
   try {
-    formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    })
+    formatter = new Intl.DateTimeFormat('en-CA', { ...options, timeZone })
   } catch {
-    formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'UTC',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    })
+    formatter = new Intl.DateTimeFormat('en-CA', { ...options, timeZone: 'UTC' })
   }
-  const values = Object.fromEntries(
-    formatter.formatToParts(now).map((part) => [part.type, part.value]),
-  )
+  return Object.fromEntries(formatter.formatToParts(now).map((part) => [part.type, part.value]))
+}
+
+/** Today in `timeZone` (an IANA name; an unknown one falls back to UTC). */
+export function todayIn(timeZone: string, now = new Date()): string {
+  const values = wallClockParts(timeZone, now, false)
   return `${values.year}-${values.month}-${values.day}`
+}
+
+/** The wall clock in `timeZone` as `YYYY-MM-DDTHH:MM` (an unknown zone falls back to UTC). */
+export function nowIn(timeZone: string, now = new Date()): string {
+  const values = wallClockParts(timeZone, now, true)
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`
+}
+
+/** `YYYY-MM-DDTHH:MM` moved by `minutes`, as on a clock without daylight saving. */
+export function addMinutes(dateTime: string, minutes: number): string {
+  const moved = new Date(Date.parse(`${dateTime}:00Z`) + minutes * 60_000)
+  return moved.toISOString().slice(0, 16)
 }
 
 /**
