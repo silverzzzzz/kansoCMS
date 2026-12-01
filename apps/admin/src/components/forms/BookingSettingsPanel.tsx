@@ -281,6 +281,20 @@ export function BookingSettingsPanel({
           max={50}
           {...number('maxQuantity')}
         />
+        {value.maxQuantity > 1 && (
+          <TextField
+            label="数の呼び方"
+            hint={
+              value.mode === 'day'
+                ? '予約のページで数を聞くときの言葉です。空欄なら「数」と出ます (例: 部屋数、台数)。'
+                : '予約のページで数を聞くときの言葉です。空欄なら「人数」と出ます。'
+            }
+            value={value.quantityLabel}
+            maxLength={40}
+            error={errors.quantityLabel ? translateMessage(errors.quantityLabel) : undefined}
+            onChange={(event) => set({ quantityLabel: event.target.value })}
+          />
+        )}
         <NumberSetting
           label="何日先まで受け付けるか"
           value={value.horizonDays}

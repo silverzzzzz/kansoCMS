@@ -210,7 +210,15 @@ export function FormEditor({
                 }}
               />
             </Field>
-            <Field label="完了メッセージ" error={errors.successMessage}>
+            <Field
+              label="完了メッセージ"
+              error={errors.successMessage}
+              hint={
+                draft.kind === 'booking'
+                  ? '予約のあとに開く予約のページで、予約の内容の上に表示します。'
+                  : undefined
+              }
+            >
               <textarea
                 className={inputClass}
                 rows={4}
@@ -218,18 +226,21 @@ export function FormEditor({
                 onChange={(event) => change('successMessage', event.target.value)}
               />
             </Field>
-            <Field
-              label="リダイレクト URL"
-              error={errors.redirectUrl}
-              hint="空なら同じページに完了メッセージを表示します。"
-            >
-              <input
-                className={inputClass}
-                value={draft.redirectUrl}
-                placeholder="/thanks または https://…"
-                onChange={(event) => change('redirectUrl', event.target.value)}
-              />
-            </Field>
+            {draft.kind !== 'booking' && (
+              // A booking always ends on its own page, which shows the booking number.
+              <Field
+                label="リダイレクト URL"
+                error={errors.redirectUrl}
+                hint="空なら同じページに完了メッセージを表示します。"
+              >
+                <input
+                  className={inputClass}
+                  value={draft.redirectUrl}
+                  placeholder="/thanks または https://…"
+                  onChange={(event) => change('redirectUrl', event.target.value)}
+                />
+              </Field>
+            )}
             <div className="sm:col-span-2">
               <Field
                 label="通知先"

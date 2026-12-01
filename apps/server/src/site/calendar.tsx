@@ -34,7 +34,7 @@ const LIST_MAX = 30
 
 type Messages = SiteMessages['calendar']
 
-type Formatters = {
+export type Formatters = {
   month: (month: string) => string
   weekdayShort: (weekday: Weekday) => string
   weekdayLong: (weekday: Weekday) => string
@@ -48,7 +48,7 @@ function utc(date: string): Date {
 /** A Sunday, so that WEEKDAYS[i] falls on 2026-11-29 + i. */
 const SUNDAY = '2026-11-29'
 
-function formatters(locale: string): Formatters {
+export function formatters(locale: string): Formatters {
   const safe = (options: Intl.DateTimeFormatOptions) => {
     try {
       return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })

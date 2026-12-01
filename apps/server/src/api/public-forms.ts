@@ -18,6 +18,10 @@ export const publicForms = new Hono<AppEnv>()
   .post('/:slug/submissions', async (c) => {
     const form = await c.var.kanso.forms.findBySlug(c.req.param('slug'))
     if (!form) throw KansoError.notFound('Form')
+    // A booking needs a date and a place checked against the calendar: only its page takes one.
+    if (form.kind === 'booking') {
+      throw KansoError.validation('Booking forms take bookings on the page they are placed on')
+    }
 
     const { locale } = await c.var.kanso.settings.site()
     const result = await submitForm(c, form, await parseBody(c.req.raw), resolveMessages(locale))

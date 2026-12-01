@@ -45,6 +45,11 @@ function cacheTestSetup() {
       renderCount += 1
       return c.text(`render ${renderCount}`)
     })
+    .get('/reserve', (c) => {
+      renderCount += 1
+      c.header('cache-control', 'no-store')
+      return c.text(`render ${renderCount}`)
+    })
 
   return {
     app,
@@ -165,6 +170,24 @@ describe('siteCache', () => {
     expect(await third.text()).toBe('render 2')
     expect(setup.renderCount()).toBe(2)
     await thirdContext.flush()
+  })
+
+  it('never stores a page that says no-store (booking forms)', async () => {
+    const setup = cacheTestSetup()
+    for (const expected of ['render 1', 'render 2']) {
+      const context = testExecutionContext()
+      const response = await setup.app.request(
+        'https://example.com/reserve',
+        undefined,
+        env,
+        context.executionCtx,
+      )
+      await context.flush()
+      expect(await response.text()).toBe(expected)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(response.headers.get('x-kanso-cache')).toBe('BYPASS')
+    }
+    expect(setup.put).not.toHaveBeenCalled()
   })
 
   it('bypasses requests carrying the admin session cookie before cache access', async () => {

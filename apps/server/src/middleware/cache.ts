@@ -75,7 +75,8 @@ export const siteCache = createMiddleware<AppEnv>(async (c, next) => {
   }
 
   await next()
-  if (c.res.status !== 200) {
+  // Booking pages and other answers that must stay current say so themselves.
+  if (c.res.status !== 200 || c.res.headers.get('cache-control')?.includes('no-store')) {
     c.header('x-kanso-cache', 'BYPASS')
     return
   }

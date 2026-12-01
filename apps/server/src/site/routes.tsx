@@ -13,10 +13,12 @@ import { createMiddleware } from 'hono/factory'
 import { raw } from 'hono/html'
 import type { AppEnv } from '../env.ts'
 import { parseBody } from '../forms/body.ts'
-import { submitForm } from '../forms/submit.ts'
+import { bookingPost } from '../forms/booking.ts'
+import { isFormError, submitForm } from '../forms/submit.ts'
 import { resolveMessages } from '../i18n.ts'
 import { siteCache } from '../middleware/cache.ts'
 import { pageviews } from '../middleware/pageviews.ts'
+import { bookingPage, cancelBooking } from './booking-page.tsx'
 import { prepareCalendars } from './calendar.tsx'
 import { loadSiteContext, type SiteRequestContext } from './context.ts'
 import { feedResponse, robotsResponse, sitemapResponse } from './feeds.ts'
@@ -123,6 +125,10 @@ site.get('/', async (c) => {
 
 site.post('/', (c) => handleFormPost(c, 'home'))
 
+// A booking's own page (Phase 20); `_` keeps it apart from page paths.
+site.get('/_booking/:token', (c) => bookingPage(c, c.req.param('token')))
+site.post('/_booking/:token', (c) => cancelBooking(c, c.req.param('token')))
+
 site.get('/search', async (c) => {
   const rawQuery = (c.req.query('q') ?? '').trim()
   const q = rawQuery.length > 0 && rawQuery.length <= 100 ? rawQuery : ''
@@ -208,27 +214,17 @@ async function resolveContent(c: Context<AppEnv>, path: string): Promise<Content
   return { kind: 'route', type, segments }
 }
 
-function isFormError(value: unknown): value is { path: string; message: string } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'path' in value &&
-    typeof value.path === 'string' &&
-    'message' in value &&
-    typeof value.message === 'string'
-  )
-}
-
 async function renderFormState(
   c: Context<AppEnv>,
   resolved: Extract<ContentResolution, { kind: 'page' | 'post' }>,
   form: FormState,
-  status?: 422 | 429,
+  status?: 409 | 422 | 429,
+  ctx?: SiteRequestContext,
 ) {
   if (resolved.kind === 'page') {
-    return renderPage(c, resolved.page, { form, status })
+    return renderPage(c, resolved.page, { form, status, ctx })
   }
-  return renderPost(c, resolved.post, resolved.type, { form, status })
+  return renderPost(c, resolved.post, resolved.type, { form, status, ctx })
 }
 
 async function handleFormPost(c: Context<AppEnv>, path: string) {
@@ -249,6 +245,15 @@ async function handleFormPost(c: Context<AppEnv>, path: string) {
 
   const form = await c.var.kanso.forms.findBySlug(slug)
   if (!form) return notFound(c)
+  if (form.kind === 'booking') {
+    const ctx = await loadSiteContext(c.var.kanso, c.env.SITE_URL)
+    const outcome = await bookingPost(c, form, raw, ctx)
+    if ('redirectTo' in outcome) return c.redirect(outcome.redirectTo, 303)
+    if (outcome.retryAfter !== undefined) {
+      c.header('retry-after', String(Math.max(1, outcome.retryAfter)))
+    }
+    return renderFormState(c, resolved, { slug, booking: outcome.state }, outcome.status, ctx)
+  }
   const { locale } = await c.var.kanso.settings.site()
   const messages = resolveMessages(locale)
 
@@ -479,7 +484,7 @@ async function notFound(c: Context<AppEnv>) {
         await prepareCalendars(c, custom.bodyHtml, ctx),
         '/404',
         undefined,
-        ctx.messages.form,
+        ctx,
       )
       const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
       body = (

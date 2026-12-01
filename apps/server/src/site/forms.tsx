@@ -1,9 +1,11 @@
 import type { FormField, SubmissionValue, SubmissionValues } from '@kanso/shared'
 import type { Context } from 'hono'
 import type { AppEnv } from '../env.ts'
+import type { BookingPostState } from '../forms/booking.ts'
 import type { PublicForm } from '../forms/submit.ts'
 import { turnstileConfig } from '../forms/turnstile.ts'
 import type { SiteMessages } from '../i18n.ts'
+import { type BookingPageContext, renderBookingForm } from './booking.tsx'
 
 const FORM_PLACEHOLDER_PATTERN = /<div data-kanso-form="([a-z0-9-]+)"><\/div>/g
 const CHECKBOX_TRUE_VALUES = new Set(['on', 'true', '1', 'yes'])
@@ -14,6 +16,8 @@ export type FormState = {
   values?: SubmissionValues
   errors?: { path: string; message: string }[]
   success?: boolean
+  /** A booking form's posted step (Phase 20). */
+  booking?: BookingPostState
 }
 
 export function formSlugsIn(html: string): string[] {
@@ -59,59 +63,25 @@ function FieldError({ error, id }: { error: string | undefined; id: string }) {
   ) : null
 }
 
-export function KansoForm({
+/** The visitor's fields of a form, with their values and errors. */
+export function FormFields({
   form,
-  action,
-  turnstileSiteKey,
-  state,
-  messages,
+  values,
+  errors,
+  selectPlaceholder,
 }: {
   form: PublicForm
-  action: string
-  turnstileSiteKey: string | null
-  state?: FormState
-  messages: SiteMessages['form']
+  values: SubmissionValues | undefined
+  errors: Map<string, string>
+  selectPlaceholder: string
 }) {
-  const currentState = state?.slug === form.slug ? state : undefined
-  if (currentState?.success) {
-    return (
-      <div class="kanso-form kanso-form--success" role="status">
-        <p>{form.successMessage || messages.successDefault}</p>
-      </div>
-    )
-  }
-
-  const fieldNames = new Set(form.fieldsJson.map((field) => field.name))
-  const fieldErrors = new Map<string, string>()
-  let formError: string | undefined
-  for (const error of currentState?.errors ?? []) {
-    if (fieldNames.has(error.path)) {
-      if (!fieldErrors.has(error.path)) fieldErrors.set(error.path, error.message)
-    } else if (formError === undefined) {
-      formError = error.message
-    }
-  }
-  if (currentState?.errors && currentState.errors.length === 0) formError = messages.genericError
-
   return (
-    <form method="post" action={action} class="kanso-form">
-      <input type="hidden" name="_form" value={form.slug} />
-      <div class="kanso-form__hp" aria-hidden="true">
-        <label>
-          {messages.honeypotLabel}
-          <input type="text" name="_hp" tabindex={-1} autocomplete="off" />
-        </label>
-      </div>
-      {formError && (
-        <p class="kanso-form__error" role="alert">
-          {formError}
-        </p>
-      )}
+    <>
       {form.fieldsJson.map((field) => {
         const id = `kanso-${form.slug}-${field.name}`
-        const error = fieldErrors.get(field.name)
+        const error = errors.get(field.name)
         const ariaDescribedBy = describedBy(field, error, id)
-        const value = fieldValue(currentState?.values, field)
+        const value = fieldValue(values, field)
 
         if (field.type === 'checkbox') {
           return (
@@ -199,7 +169,7 @@ export function KansoForm({
                 aria-invalid={error ? 'true' : undefined}
               >
                 <option value="" selected={value === ''}>
-                  {messages.selectPlaceholder}
+                  {selectPlaceholder}
                 </option>
                 {field.options.map((option) => (
                   <option value={option.value} selected={value === option.value}>
@@ -242,6 +212,81 @@ export function KansoForm({
           </div>
         )
       })}
+    </>
+  )
+}
+
+/** A field only bots fill in; a submission with it filled is dropped quietly. */
+export function Honeypot({ label }: { label: string }) {
+  return (
+    <div class="kanso-form__hp" aria-hidden="true">
+      <label>
+        {label}
+        <input type="text" name="_hp" tabindex={-1} autocomplete="off" />
+      </label>
+    </div>
+  )
+}
+
+/** Errors by field name, and the first one that belongs to no field. */
+export function splitErrors(
+  form: PublicForm,
+  errors: { path: string; message: string }[] | undefined,
+  genericError: string,
+) {
+  const fieldNames = new Set(form.fieldsJson.map((field) => field.name))
+  const fieldErrors = new Map<string, string>()
+  let formError: string | undefined
+  for (const error of errors ?? []) {
+    if (fieldNames.has(error.path)) {
+      if (!fieldErrors.has(error.path)) fieldErrors.set(error.path, error.message)
+    } else if (formError === undefined) {
+      formError = error.message
+    }
+  }
+  if (errors && errors.length === 0) formError = genericError
+  return { fieldErrors, formError }
+}
+
+export function KansoForm({
+  form,
+  action,
+  turnstileSiteKey,
+  state,
+  messages,
+}: {
+  form: PublicForm
+  action: string
+  turnstileSiteKey: string | null
+  state?: FormState
+  messages: SiteMessages['form']
+}) {
+  const currentState = state?.slug === form.slug ? state : undefined
+  if (currentState?.success) {
+    return (
+      <div class="kanso-form kanso-form--success" role="status">
+        <p>{form.successMessage || messages.successDefault}</p>
+      </div>
+    )
+  }
+
+  const { fieldErrors, formError } = splitErrors(form, currentState?.errors, messages.genericError)
+
+  return (
+    <form method="post" action={action} class="kanso-form">
+      <input type="hidden" name="_form" value={form.slug} />
+      <Honeypot label={messages.honeypotLabel} />
+      {formError && (
+        <p class="kanso-form__error" role="alert">
+          {formError}
+        </p>
+      )}
+      <FormFields
+        form={form}
+        values={currentState?.values}
+        errors={fieldErrors}
+        selectPlaceholder={messages.selectPlaceholder}
+      />
       {form.turnstile && turnstileSiteKey && (
         <div class="cf-turnstile" data-sitekey={turnstileSiteKey}></div>
       )}
@@ -258,11 +303,16 @@ export function expandForms(
     turnstileSiteKey: string | null
     state?: FormState
     messages: SiteMessages['form']
+    /** HTML already made for some forms (booking forms), by slug. */
+    rendered?: Map<string, string>
   },
 ): string {
+  const { rendered, ...formOptions } = options
   return html.replace(FORM_PLACEHOLDER_PATTERN, (_placeholder, slug: string) => {
+    const made = rendered?.get(slug)
+    if (made !== undefined) return made
     const form = forms.get(slug)
-    return form ? String(<KansoForm form={form} {...options} />) : ''
+    return form ? String(<KansoForm form={form} {...formOptions} />) : ''
   })
 }
 
@@ -271,7 +321,7 @@ export async function prepareForms(
   html: string,
   action: string,
   state: FormState | undefined,
-  messages: SiteMessages['form'],
+  ctx: BookingPageContext,
 ): Promise<{ html: string; scripts: string[] }> {
   const slugs = formSlugsIn(html)
   if (slugs.length === 0) return { html, scripts: [] }
@@ -284,8 +334,29 @@ export async function prepareForms(
 
   const config = loaded.some((form) => form?.turnstile) ? await turnstileConfig(c) : null
   const turnstileSiteKey = config?.siteKey ?? null
+  const bookingForms = [...forms.values()].filter((form) => form.kind === 'booking')
+  const rendered = new Map<string, string>()
+  if (bookingForms.length > 0) {
+    // Places change with every booking: a page with a booking form is never cached.
+    c.header('cache-control', 'no-store')
+    await Promise.all(
+      bookingForms.map(async (form) => {
+        const post = state?.slug === form.slug ? state.booking : undefined
+        rendered.set(
+          form.slug,
+          await renderBookingForm(c, form, ctx, { action, turnstileSiteKey, post }),
+        )
+      }),
+    )
+  }
   return {
-    html: expandForms(html, forms, { action, turnstileSiteKey, state, messages }),
+    html: expandForms(html, forms, {
+      action,
+      turnstileSiteKey,
+      state,
+      messages: ctx.messages.form,
+      rendered,
+    }),
     scripts: turnstileSiteKey ? [TURNSTILE_SCRIPT_URL] : [],
   }
 }

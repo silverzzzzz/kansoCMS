@@ -47,7 +47,7 @@ export async function renderPage(c: Context<AppEnv>, page: Page, options: Render
         await prepareCalendars(c, page.bodyHtml, ctx),
         ownPath,
         options.form,
-        ctx.messages.form,
+        ctx,
       )
   const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
   const ogMedia = page.ogMediaId ? await c.var.kanso.media.find(page.ogMediaId) : null
@@ -138,7 +138,7 @@ export async function renderPost(
     await prepareCalendars(c, post.bodyHtml, ctx),
     ownPath,
     options.form,
-    ctx.messages.form,
+    ctx,
   )
   const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
   const [fields, related] = await Promise.all([

@@ -33,7 +33,19 @@ function submissionValues(raw: Record<string, unknown>): Record<string, unknown>
   return Object.fromEntries(Object.entries(raw).filter(([key]) => !RESERVED_KEYS.has(key)))
 }
 
-function requestCountry(request: Request): string | null {
+/** A `{ path, message }` item of a validation error's details. */
+export function isFormError(value: unknown): value is { path: string; message: string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'path' in value &&
+    typeof value.path === 'string' &&
+    'message' in value &&
+    typeof value.message === 'string'
+  )
+}
+
+export function requestCountry(request: Request): string | null {
   if (!('cf' in request)) return null
   const cf = request.cf
   if (typeof cf !== 'object' || cf === null || !('country' in cf)) return null

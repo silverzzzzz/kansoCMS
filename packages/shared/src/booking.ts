@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { weeklyHoursSchema } from './calendar.ts'
+import { addMinutes, calendarDateSchema, weeklyHoursSchema } from './calendar.ts'
 
 /**
  * Bookings (Phase 20). A booking form is a form (`forms.kind = 'booking'`)
@@ -44,6 +44,8 @@ export const bookingSettingsSchema = z
     maxDays: z.number().int().min(1).max(60).default(1),
     /** How many places one booking may take (people, rooms); 1 hides the question. */
     maxQuantity: z.number().int().min(1).max(50).default(1),
+    /** What the visitor counts ("人数", "台数"); empty uses the site's own word. */
+    quantityLabel: z.string().trim().max(40).default(''),
     /** The latest a booking may be made, in hours before it starts. */
     leadHours: z.number().int().min(0).max(720).default(2),
     /** How far ahead bookings are taken, in days. */
@@ -110,7 +112,7 @@ export type Booking = {
 
 /** What a visitor chooses before filling in the form. */
 export const bookingChoiceSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: calendarDateSchema,
   /** Slot mode. */
   time: z
     .string()
@@ -136,6 +138,21 @@ export const bookingListQuerySchema = z.object({
 export const bookingStatusUpdateSchema = z.object({
   status: z.enum(['confirmed', 'cancelled']),
 })
+
+/** When a booking starts on the site's clock: its start time, or midnight of its first day. */
+export function bookingStart(booking: Pick<Booking, 'startDate' | 'startTime'>): string {
+  return `${booking.startDate}T${booking.startTime ?? '00:00'}`
+}
+
+/** Whether the visitor may still cancel at `now` (`YYYY-MM-DDTHH:MM` on the site's clock). */
+export function canCancel(
+  booking: Pick<Booking, 'startDate' | 'startTime' | 'status'>,
+  settings: Pick<BookingSettings, 'cancelHours'>,
+  now: string,
+): boolean {
+  if (booking.status === 'cancelled') return false
+  return now <= addMinutes(bookingStart(booking), -settings.cancelHours * 60)
+}
 
 /** Minutes since midnight of `HH:MM`. */
 export function minutesOf(time: string): number {

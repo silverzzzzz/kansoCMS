@@ -323,6 +323,16 @@ export function bookingAvailability(input: AvailabilityInput): AvailabilityDay[]
   return days
 }
 
+/**
+ * How full a day looks at a glance (the ○△× of a booking calendar): `few`
+ * once a quarter or less of its places are left.
+ */
+export function availabilityLevel(day: AvailabilityDay): 'open' | 'few' | 'full' | 'closed' {
+  if (day.unavailable || day.total === 0) return 'closed'
+  if (day.remaining === 0) return 'full'
+  return day.remaining * 4 <= day.total ? 'few' : 'open'
+}
+
 /** The days a choice needs availability for: one, or a stay of `days` days. */
 export function choiceRange(
   choice: Pick<BookingChoice, 'date' | 'days'>,

@@ -16,6 +16,7 @@ describe('booking settings', () => {
       staffIds: [],
       maxDays: 1,
       maxQuantity: 1,
+      quantityLabel: '',
       leadHours: 2,
       horizonDays: 60,
       cancelHours: 24,

@@ -263,7 +263,8 @@ Phase 8〜10 で既存テーブルに足した列: `pages.deleted_at` / `posts.d
 | `GET /api/v1/calendar`, `GET/POST /api/v1/calendar/entries`, `GET/PUT/DELETE /api/v1/calendar/entries/:id`, `PUT /api/v1/settings/calendar` | カレンダー (Phase 19)。`GET /calendar` は設定 (使うかどうか・週の始まり・曜日ごとの営業時間)、`entries` は `from`〜`to` (400 日まで) に重なる予定・休業日・特別な営業時間。日付と時刻はサイトのタイムゾーンの壁時計の文字列。設定の保存は管理者のみ | 読み取りは read、書き込みは write。設定の保存はセッションの `admin` のみ |
 | `GET /api/v1/updates`, `POST /api/v1/updates/check` | 動いているバージョンと、毎日の確認で見つかった新しいバージョン (`releases` は新しい順、`security` / `migrations` / `breaking` は全体を通した印、リンクはサーバーが組み立てる)。`check` は今すぐ確認する (直前の確認から 1 分以内は保存済みの結果を返す) | セッションの `admin` のみ |
 | `GET/POST/DELETE /api/v1/starter` | サンプルサイトの状態取得・投入 (201、投入済みは 409)・削除 (`{ removed, kept }`、未投入は 404) | セッションの `admin` のみ |
-| `POST /api/v1/public/forms/:slug/submissions` | Phase 2: Turnstile 検証 → D1 保存 → `ctx.waitUntil(email.send)` | 公開 (Turnstile) |
+| `POST /api/v1/public/forms/:slug/submissions` | Phase 2: Turnstile 検証 → D1 保存 → `ctx.waitUntil(email.send)`。予約フォームは 400 (予約はフォームを置いたページでだけ受ける) | 公開 (Turnstile) |
+| `GET/POST /_booking/:token` | 予約のページ (Phase 20)。予約の内容と状態を見せ、締め切りまで取り消せる。トークンが鍵なので `no-store`・`noindex`・`Referrer-Policy: no-referrer` | 公開 (トークン) |
 | `GET /_admin/*` | Static Assets が先に解決。未ヒットは Worker が `/_admin/index.html` を返す。どちらも `X-Robots-Tag: noindex` | SPA 自体は公開、API で守る |
 
 URL 解決順序は **ページ → 投稿タイプ → リダイレクト** (同じ最上位 slug は作れないので一意)。実体のある公開コンテンツをリダイレクトより優先する。
