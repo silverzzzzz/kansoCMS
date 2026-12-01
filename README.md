@@ -232,6 +232,16 @@ links (12 months back and 24 ahead, `rel="nofollow"`), styled by `public/themes/
 both themes. The entries are also in the API (`GET /api/v1/calendar/entries?from=&to=` with a
 read key) and in the export.
 
+To show a calendar kept elsewhere, such as Google Calendar, put its iCal address under
+**設定 → 外部カレンダー** (Google: 設定と共有 → カレンダーの統合 → the public or secret iCal
+address). Its events are read once a day, or at once with 今すぐ取り込む, for 31 days back and
+a year ahead, and appear on the calendar blocks and in booking availability; all-day events
+whose title contains a word you choose (休 by default) close the day. Repeating events are
+expanded (daily, weekly, monthly and yearly rules, exceptions and moved instances); private
+events are left out. Imported events are read-only in the admin, stored apart from your own
+entries and not exported; neither is the address, since a secret address is a key to the
+calendar.
+
 ### Bookings
 
 Bookings come with the calendar: while it is off there is no 予約 menu and booking forms take

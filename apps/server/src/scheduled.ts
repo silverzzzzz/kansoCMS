@@ -1,5 +1,6 @@
 import { createKanso } from '@kanso/core'
 import { createBackup } from './backups.ts'
+import { refreshCalendarFeed } from './calendar-feed.ts'
 import type { Bindings } from './env.ts'
 import { checkForUpdates, updateSource } from './updates.ts'
 
@@ -26,6 +27,7 @@ export async function runDaily(
 ): Promise<void> {
   const jobs: [string, () => Promise<unknown>][] = [
     ['housekeeping', () => runHousekeeping(env, now)],
+    ['calendar-feed', () => runCalendarFeed(env, now)],
     ['backup', () => runBackup(env, now)],
     ['updates', () => runUpdateCheck(env, options)],
   ]
@@ -42,6 +44,18 @@ export async function runDaily(
       )
     }
   }
+}
+
+/**
+ * Reads the external calendar again (calendar-feed.ts), when one is set, and
+ * starts a new page-cache generation when its entries changed.
+ */
+export async function runCalendarFeed(env: Bindings, now = new Date()) {
+  const kanso = createKanso({ db: env.DB, media: env.MEDIA })
+  const before = JSON.stringify((await kanso.calendar.feedState()).entries)
+  const state = await refreshCalendarFeed(kanso, now)
+  if (JSON.stringify(state.entries) !== before) await kanso.cacheVersion.bump()
+  return state
 }
 
 /** Writes today's backup to R2 and keeps the newest seven (backups.ts). */

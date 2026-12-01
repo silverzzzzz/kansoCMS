@@ -38,6 +38,19 @@ export const Route = createFileRoute('/_auth/calendar/')({
 const linkClass = 'underline underline-offset-4 hover:text-neutral-950'
 
 function EntryLink({ entry }: { entry: CalendarEntry }) {
+  if (entry.imported) {
+    // From the external calendar (設定 → 外部カレンダー): changed there, not here.
+    return (
+      <span
+        className={`block truncate text-left text-xs leading-5 ${entry.kind === 'closed' ? 'text-red-800' : 'text-neutral-700'}`}
+        title={`${entry.title} (外部カレンダーから取り込んだ予定)`}
+      >
+        {entry.startTime && <span className="tabular-nums">{entry.startTime} </span>}
+        {entry.title || '休み'}
+        <span className="ml-1 text-neutral-500">(取り込み)</span>
+      </span>
+    )
+  }
   return (
     <Link
       to="/calendar/$id"

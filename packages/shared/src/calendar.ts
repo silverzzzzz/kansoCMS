@@ -166,6 +166,85 @@ export type CalendarEntry = CalendarEntryValues & {
   id: number
   createdAt: string
   updatedAt: string
+  /** Read from an external calendar (Phase 21): read-only, with a negative id. */
+  imported?: boolean
+}
+
+// --- External calendar (iCal) import, Phase 21 T127 -------------------------
+
+/**
+ * Which imported events close the shop for the day (only all-day events can):
+ * - `keyword`: all-day events whose title contains the keyword
+ * - `allDay`: every all-day event
+ * - `none`: none; everything is an event
+ */
+export const CALENDAR_FEED_RULES = ['keyword', 'allDay', 'none'] as const
+export type CalendarFeedRule = (typeof CALENDAR_FEED_RULES)[number]
+
+/**
+ * An iCal address; `webcal://` (what calendar apps hand out) is read as
+ * `https://`. Plain http is allowed only for this machine, for local
+ * development and tests (a Worker on Cloudflare cannot reach it anyway).
+ */
+const feedUrlSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .transform((value) => value.replace(/^webcal:\/\//i, 'https://'))
+  .refine(
+    (value) =>
+      URL.canParse(value) &&
+      (/^https:\/\/\S+$/i.test(value) ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(value)),
+    { message: 'Use an https:// address' },
+  )
+
+/** The `calendarFeed` row of the settings table: administrators only, never exported. */
+export const calendarFeedSettingsSchema = z
+  .object({
+    /** Null: no import (and the imported entries are removed). */
+    url: feedUrlSchema.nullable().default(null),
+    closedRule: z.enum(CALENDAR_FEED_RULES).default('keyword'),
+    closedKeyword: z.string().trim().max(40).default('休'),
+  })
+  .superRefine((value, ctx) => {
+    if (value.closedRule === 'keyword' && value.closedKeyword === '') {
+      ctx.addIssue({ code: 'custom', path: ['closedKeyword'], message: 'Give a keyword' })
+    }
+  })
+export type CalendarFeedSettings = z.infer<typeof calendarFeedSettingsSchema>
+
+/** Something the import passed over, for the admin to see. */
+export type CalendarFeedWarning = {
+  /**
+   * - `rule`: a repeating event whose rule is not understood (left out)
+   * - `zone`: an unknown time zone (read as the site's)
+   * - `private`: private events (left out, never published)
+   * - `limit`: more events than are kept (the rest left out)
+   */
+  code: 'rule' | 'zone' | 'private' | 'limit'
+  title?: string
+  count?: number
+}
+
+/** The `calendarFeedState` row: the last import and what it found. Never exported. */
+export type CalendarFeedState = {
+  /** When the last attempt ran (ISO). */
+  checkedAt: string | null
+  /** When entries were last read successfully (ISO). */
+  importedAt: string | null
+  /** Why the last attempt failed; the entries of the last success stay. */
+  error: { code: 'http' | 'network' | 'too_large' | 'not_ical'; status?: number } | null
+  warnings: CalendarFeedWarning[]
+  entries: CalendarEntry[]
+}
+
+export const EMPTY_FEED_STATE: CalendarFeedState = {
+  checkedAt: null,
+  importedAt: null,
+  error: null,
+  warnings: [],
+  entries: [],
 }
 
 /** Longest period one request may ask for. */

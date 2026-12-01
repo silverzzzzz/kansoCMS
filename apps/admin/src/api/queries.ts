@@ -300,6 +300,12 @@ export const calendarSettingsQuery = queryOptions({
   staleTime: 5 * 60_000,
 })
 
+/** The external calendar import (Phase 21): its settings and the last import. Admins only. */
+export const calendarFeedQuery = queryOptions({
+  queryKey: ['calendar', 'feed'] as const,
+  queryFn: () => unwrap(api.settings['calendar-feed'].$get()),
+})
+
 /** Entries that touch `from`..`to` (`YYYY-MM-DD`, inclusive). */
 export const calendarEntriesQuery = (from: string, to: string) =>
   queryOptions({

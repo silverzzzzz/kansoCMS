@@ -6,6 +6,7 @@ import { api } from '../../../api/client.ts'
 import { errorMessage, fieldErrors } from '../../../api/errors.ts'
 import { pagesListQuery, postTypesQuery, settingsQuery } from '../../../api/queries.ts'
 import { unwrap } from '../../../api/request.ts'
+import { CalendarFeedSection } from '../../../components/calendar/CalendarFeedSection.tsx'
 import { CalendarSettingsSection } from '../../../components/calendar/CalendarSettingsSection.tsx'
 import { SaveBar } from '../../../components/editing/SaveBar.tsx'
 import { confirmEditorLeave, useEditorSave } from '../../../components/editing/useEditorSave.ts'
@@ -71,6 +72,7 @@ function SettingsPage() {
         onChanged={() => setFormsKey((key) => key + 1)}
       />
       <CalendarSettingsSection />
+      <CalendarFeedSection />
       <UpdatesSection />
     </div>
   )
@@ -122,6 +124,7 @@ const SECTIONS = [
   ['forms-settings-title', 'フォーム'],
   ['starter-settings', 'サンプルサイト'],
   ['calendar-settings', 'カレンダー'],
+  ['calendar-feed', '外部カレンダー'],
   ['updates-settings', '更新'],
 ] as const
 

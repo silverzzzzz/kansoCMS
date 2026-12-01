@@ -60,7 +60,7 @@ test('設定でカレンダーを使うと、メニューに出て営業時間�
 
     await page
       .getByRole('navigation', { name: '設定の項目' })
-      .getByRole('link', { name: 'カレンダー' })
+      .getByRole('link', { name: 'カレンダー', exact: true })
       .click()
     const section = page.locator('form', {
       has: page.getByRole('heading', { name: 'カレンダー', level: 2 }),

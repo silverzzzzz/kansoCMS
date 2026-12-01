@@ -86,6 +86,10 @@ export const SETTINGS_KEYS = {
   starter: 'starter',
   /** Calendar switch, first day of the week and weekly hours (`calendarSettingsSchema`). */
   calendar: 'calendar',
+  /** External calendar import (`calendarFeedSettingsSchema`); administrators only, never exported. */
+  calendarFeed: 'calendarFeed',
+  /** The last import and its entries (`CalendarFeedState`); never exported. */
+  calendarFeedState: 'calendarFeedState',
   /** Result of the daily update check (`updateStateSchema`); never exported. */
   updates: 'updates',
 } as const

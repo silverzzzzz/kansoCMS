@@ -30,6 +30,7 @@ import { taxonomiesService } from './services/taxonomies.ts'
 import { transferService } from './services/transfer.ts'
 import { usersService } from './services/users.ts'
 
+export { type FeedOptions, feedEntries, parseIcal } from './calendar/ical.ts'
 export {
   effectiveExcerpt,
   extractExcerpt,

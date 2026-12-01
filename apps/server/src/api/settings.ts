@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { KansoError } from '@kanso/core'
 import {
+  calendarFeedSettingsSchema,
   calendarSettingsSchema,
   formsSettingsSchema,
   organizationSettingsSchema,
@@ -11,6 +12,7 @@ import {
   themeSettingsSchema,
 } from '@kanso/shared'
 import { Hono } from 'hono'
+import { calendarFeedView, refreshCalendarFeed } from '../calendar-feed.ts'
 import type { AppEnv } from '../env.ts'
 import { requireRole } from '../middleware/auth.ts'
 import { secret } from '../secrets.ts'
@@ -92,6 +94,32 @@ export const settings = new Hono<AppEnv>()
       summary: 'カレンダーの設定を更新',
     })
     return c.json({ calendar })
+  })
+  /** The external calendar import (Phase 21): its settings and the last import. */
+  .get('/calendar-feed', async (c) => c.json(await calendarFeedView(c.var.kanso)))
+  .put(
+    '/calendar-feed',
+    zValidator('json', calendarFeedSettingsSchema, validationHook),
+    async (c) => {
+      await c.var.kanso.settings.set(
+        SETTINGS_KEYS.calendarFeed,
+        calendarFeedSettingsSchema,
+        c.req.valid('json'),
+      )
+      // Saving reads the calendar at once, so the result shows straight away.
+      await refreshCalendarFeed(c.var.kanso)
+      await logActivity(c, {
+        action: 'update',
+        targetType: 'settings',
+        targetId: SETTINGS_KEYS.calendarFeed,
+        summary: '外部カレンダーの取り込みの設定を更新',
+      })
+      return c.json(await calendarFeedView(c.var.kanso))
+    },
+  )
+  .post('/calendar-feed/refresh', async (c) => {
+    await refreshCalendarFeed(c.var.kanso)
+    return c.json(await calendarFeedView(c.var.kanso))
   })
   .get('/theme', async (c) => {
     return c.json({ theme: await c.var.kanso.settings.theme() })

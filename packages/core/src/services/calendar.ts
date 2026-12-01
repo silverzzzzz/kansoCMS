@@ -1,7 +1,9 @@
 import {
   type CalendarEntry,
   type CalendarEntryValues,
+  type CalendarFeedState,
   calendarSettingsSchema,
+  EMPTY_FEED_STATE,
   SETTINGS_KEYS,
 } from '@kanso/shared'
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
@@ -44,6 +46,14 @@ export function calendarService(db: Db) {
     return toEntry(row)
   }
 
+  /** The last import from an external calendar, as stored (written only by `saveFeed`). */
+  async function feedState(): Promise<CalendarFeedState> {
+    const row = await db.query.settings.findFirst({
+      where: eq(settings.key, SETTINGS_KEYS.calendarFeedState),
+    })
+    return (row?.valueJson as CalendarFeedState | undefined) ?? EMPTY_FEED_STATE
+  }
+
   /** An event may take bookings only through a booking form for events. */
   async function checkBookingForm(values: CalendarEntryValues) {
     if (values.bookingFormId === null) return
@@ -66,26 +76,57 @@ export function calendarService(db: Db) {
       return calendarSettingsSchema.parse(row?.valueJson ?? {})
     },
 
-    /** Entries that touch `from`..`to` (inclusive), in date order. One query. */
-    async list(range: { from: string; to: string }, options: { publishedOnly?: boolean } = {}) {
-      const rows = await db
-        .select()
-        .from(calendarEntries)
-        .where(
-          and(
-            lte(calendarEntries.startDate, range.to),
-            gte(calendarEntries.endDate, range.from),
-            options.publishedOnly ? eq(calendarEntries.published, true) : undefined,
+    /**
+     * Entries that touch `from`..`to` (inclusive), in date order, with those
+     * imported from an external calendar (Phase 21) unless `imported: false`.
+     * Two queries, run together.
+     */
+    async list(
+      range: { from: string; to: string },
+      options: { publishedOnly?: boolean; imported?: boolean } = {},
+    ) {
+      const [rows, feed] = await Promise.all([
+        db
+          .select()
+          .from(calendarEntries)
+          .where(
+            and(
+              lte(calendarEntries.startDate, range.to),
+              gte(calendarEntries.endDate, range.from),
+              options.publishedOnly ? eq(calendarEntries.published, true) : undefined,
+            ),
+          )
+          .orderBy(
+            asc(calendarEntries.startDate),
+            // All-day entries before timed ones on the same day.
+            sql`${calendarEntries.startTime} is not null`,
+            asc(calendarEntries.startTime),
+            asc(calendarEntries.id),
           ),
-        )
-        .orderBy(
-          asc(calendarEntries.startDate),
-          // All-day entries before timed ones on the same day.
-          sql`${calendarEntries.startTime} is not null`,
-          asc(calendarEntries.startTime),
-          asc(calendarEntries.id),
-        )
-      return rows.map(toEntry)
+        options.imported === false ? Promise.resolve(null) : feedState(),
+      ])
+      const entries = rows.map(toEntry)
+      const imported = (feed?.entries ?? []).filter(
+        (entry) => entry.startDate <= range.to && entry.endDate >= range.from,
+      )
+      if (imported.length === 0) return entries
+      return [...entries, ...imported].sort(
+        (a, b) =>
+          a.startDate.localeCompare(b.startDate) ||
+          Number(a.startTime !== null) - Number(b.startTime !== null) ||
+          (a.startTime ?? '').localeCompare(b.startTime ?? '') ||
+          a.id - b.id,
+      )
+    },
+
+    feedState,
+
+    /** Stores the result of an import; the entries replace the previous ones at once. */
+    async saveFeed(state: CalendarFeedState) {
+      await db
+        .insert(settings)
+        .values({ key: SETTINGS_KEYS.calendarFeedState, valueJson: state })
+        .onConflictDoUpdate({ target: settings.key, set: { valueJson: state } })
     },
 
     get,
