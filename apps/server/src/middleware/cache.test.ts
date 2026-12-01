@@ -109,6 +109,16 @@ describe('siteCacheKey', () => {
       'https://example.com/blog?__v=abc',
     )
   })
+
+  it('keeps the month a calendar shows, apart from this month', () => {
+    expect(siteCacheKey('https://example.com/hours?calendar=2027-01&utm=1', 'abc')).toBe(
+      'https://example.com/hours?calendar=2027-01&__v=abc',
+    )
+    // Anything else shows this month, like no parameter at all.
+    expect(siteCacheKey('https://example.com/hours?calendar=next', 'abc')).toBe(
+      'https://example.com/hours?__v=abc',
+    )
+  })
 })
 
 describe('siteCache', () => {

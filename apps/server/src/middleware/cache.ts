@@ -2,6 +2,7 @@ import { SESSION_COOKIE } from '@kanso/shared'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from '../env.ts'
+import { CALENDAR_PARAM } from '../site/calendar.tsx'
 
 interface SiteCacheApi {
   match(request: string): Promise<Response | undefined>
@@ -33,6 +34,9 @@ export function siteCacheKey(url: string, version: string): string {
     key.searchParams.set('page', source.searchParams.get('page') ?? '')
   if (source.pathname === '/search' && source.searchParams.has('q'))
     key.searchParams.set('q', source.searchParams.get('q') ?? '')
+  // The month a calendar block shows (`?calendar=YYYY-MM`); other values show this month.
+  const month = source.searchParams.get(CALENDAR_PARAM)
+  if (month && /^\d{4}-\d{2}$/.test(month)) key.searchParams.set(CALENDAR_PARAM, month)
   key.searchParams.set('__v', version)
   return key.toString()
 }
