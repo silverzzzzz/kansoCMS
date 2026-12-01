@@ -7,6 +7,7 @@ import { activityService } from './services/activity.ts'
 import { analyticsService } from './services/analytics.ts'
 import { authService } from './services/auth.ts'
 import { cacheVersionService } from './services/cache-version.ts'
+import { calendarService } from './services/calendar.ts'
 import { formsService } from './services/forms.ts'
 import { housekeepingService } from './services/housekeeping.ts'
 import { mediaService } from './services/media.ts'
@@ -60,6 +61,7 @@ export function createKanso(bindings: KansoBindings) {
     analytics: analyticsService(db),
     auth: authService(db),
     cacheVersion: cacheVersionService(db),
+    calendar: calendarService(db),
     forms: formsService(db),
     housekeeping: housekeepingService(db),
     media: mediaService(db, bindings.media),

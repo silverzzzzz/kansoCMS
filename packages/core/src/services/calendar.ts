@@ -1,0 +1,101 @@
+import {
+  type CalendarEntry,
+  type CalendarEntryValues,
+  calendarSettingsSchema,
+  SETTINGS_KEYS,
+} from '@kanso/shared'
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
+import type { Db } from '../db/client.ts'
+import { calendarEntries, settings } from '../db/schema/index.ts'
+import { KansoError } from '../errors.ts'
+
+type Row = typeof calendarEntries.$inferSelect
+
+function toEntry(row: Row): CalendarEntry {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    description: row.description,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    allDay: row.allDay,
+    startTime: row.startTime,
+    endTime: row.endTime,
+    url: row.url,
+    published: row.published,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+/**
+ * Calendar entries and the calendar settings (Phase 19). Values arrive already
+ * checked by `calendarEntryInputSchema`; dates are wall-clock text, so a range
+ * query is a plain text comparison on the index.
+ */
+export function calendarService(db: Db) {
+  async function get(id: number): Promise<CalendarEntry> {
+    const row = await db.query.calendarEntries.findFirst({ where: eq(calendarEntries.id, id) })
+    if (!row) throw KansoError.notFound('Calendar entry')
+    return toEntry(row)
+  }
+
+  return {
+    async settings() {
+      const row = await db.query.settings.findFirst({
+        where: eq(settings.key, SETTINGS_KEYS.calendar),
+      })
+      return calendarSettingsSchema.parse(row?.valueJson ?? {})
+    },
+
+    /** Entries that touch `from`..`to` (inclusive), in date order. One query. */
+    async list(range: { from: string; to: string }, options: { publishedOnly?: boolean } = {}) {
+      const rows = await db
+        .select()
+        .from(calendarEntries)
+        .where(
+          and(
+            lte(calendarEntries.startDate, range.to),
+            gte(calendarEntries.endDate, range.from),
+            options.publishedOnly ? eq(calendarEntries.published, true) : undefined,
+          ),
+        )
+        .orderBy(
+          asc(calendarEntries.startDate),
+          // All-day entries before timed ones on the same day.
+          sql`${calendarEntries.startTime} is not null`,
+          asc(calendarEntries.startTime),
+          asc(calendarEntries.id),
+        )
+      return rows.map(toEntry)
+    },
+
+    get,
+
+    async create(values: CalendarEntryValues): Promise<CalendarEntry> {
+      const [row] = await db.insert(calendarEntries).values(values).returning()
+      if (!row) throw new Error('Calendar insert did not return a row')
+      return toEntry(row)
+    },
+
+    async update(id: number, values: CalendarEntryValues): Promise<CalendarEntry> {
+      const [row] = await db
+        .update(calendarEntries)
+        .set({ ...values, updatedAt: new Date() })
+        .where(eq(calendarEntries.id, id))
+        .returning()
+      if (!row) throw KansoError.notFound('Calendar entry')
+      return toEntry(row)
+    },
+
+    /** Removes the entry; returns it as it was, for the activity log. */
+    async delete(id: number): Promise<CalendarEntry> {
+      const [row] = await db.delete(calendarEntries).where(eq(calendarEntries.id, id)).returning()
+      if (!row) throw KansoError.notFound('Calendar entry')
+      return toEntry(row)
+    },
+  }
+}
+
+export type CalendarService = ReturnType<typeof calendarService>

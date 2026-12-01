@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { KansoError } from '@kanso/core'
 import {
+  calendarSettingsSchema,
   formsSettingsSchema,
   organizationSettingsSchema,
   SETTINGS_KEYS,
@@ -77,6 +78,20 @@ export const settings = new Hono<AppEnv>()
       summary: 'フォーム設定を更新',
     })
     return c.json({ forms })
+  })
+  .put('/calendar', zValidator('json', calendarSettingsSchema, validationHook), async (c) => {
+    const calendar = await c.var.kanso.settings.set(
+      SETTINGS_KEYS.calendar,
+      calendarSettingsSchema,
+      c.req.valid('json'),
+    )
+    await logActivity(c, {
+      action: 'update',
+      targetType: 'settings',
+      targetId: SETTINGS_KEYS.calendar,
+      summary: 'カレンダーの設定を更新',
+    })
+    return c.json({ calendar })
   })
   .get('/theme', async (c) => {
     return c.json({ theme: await c.var.kanso.settings.theme() })

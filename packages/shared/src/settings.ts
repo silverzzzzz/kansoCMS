@@ -84,6 +84,8 @@ export const SETTINGS_KEYS = {
   cache: 'cache',
   theme: 'theme',
   starter: 'starter',
+  /** Calendar switch, first day of the week and weekly hours (`calendarSettingsSchema`). */
+  calendar: 'calendar',
   /** Result of the daily update check (`updateStateSchema`); never exported. */
   updates: 'updates',
 } as const
