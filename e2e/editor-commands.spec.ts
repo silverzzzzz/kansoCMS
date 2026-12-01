@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Locator, type Page } from '@playwright/test'
 import type { RichTextDoc } from '../packages/shared/src/richtext.ts'
-import { saveButton, test } from './editor-fixtures.ts'
+import { saveButton, selectWithKeys, test } from './editor-fixtures.ts'
 import { uniqueSuffix } from './helpers.ts'
 
 async function editPage(page: Page, request: APIRequestContext, bodyJson: RichTextDoc) {
@@ -66,8 +66,7 @@ test('長文の末尾でもツールバーを使え、カーソル位置の書�
     await expectCaretPanel(menu, body.locator('p').last(), width)
     await body.press('Escape')
     await expect(menu).toBeHidden()
-    await body.press('Home')
-    await body.press('Shift+End')
+    await selectWithKeys(body, ['Home', 'Shift+End'], '／ｈ２')
     await body.press('Control+k')
     const panel = page.getByRole('group', { name: 'リンクの編集' })
     await expect(panel.getByRole('textbox')).toBeFocused()
@@ -107,8 +106,7 @@ test('選択中のリンク編集とスラッシュ挿入は本文と選択を�
   })
   const body = page.getByRole('textbox', { name: '本文', exact: true })
   await body.click()
-  await body.press('Home')
-  await body.press('Shift+End')
+  await selectWithKeys(body, ['Home', 'Shift+End'], '説明を読む')
   const bubble = page.getByRole('group', { name: '選択した文字の書式' })
   await bubble.getByRole('button', { name: 'リンク', exact: true }).click()
   const url = page.getByRole('textbox', { name: 'リンク先 URL' })
@@ -134,8 +132,7 @@ test('選択中のリンク編集とスラッシュ挿入は本文と選択を�
   await expect(picker).toBeHidden()
   await expect(body).toBeFocused()
   await expect(body).toContainText('/image')
-  await body.press('Home')
-  await body.press('Shift+End')
+  await selectWithKeys(body, ['Home', 'Shift+End'], '/image')
   await page.keyboard.type('/h2')
   await expect(menu.getByRole('option', { name: '見出し 2' })).toBeVisible()
   await body.dispatchEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229 })
@@ -168,14 +165,8 @@ test('カーソルを末尾に移した直後の改行で、選択していた�
     content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
   })
   const body = page.getByRole('textbox', { name: '本文', exact: true })
-  const bubble = page.getByRole('group', { name: '選択した文字の書式' })
-  // Keys pressed at machine speed right after the editor takes the focus can race
-  // ProseMirror's selection sync: about 1 run in 20, Shift+Home then selects nothing.
-  await expect(async () => {
-    await body.press('Control+End')
-    await body.press('Shift+Home')
-    await expect(bubble).toBeVisible({ timeout: 1000 })
-  }).toPass({ timeout: 10_000 })
+  await selectWithKeys(body, ['Control+End', 'Shift+Home'], text)
+  await expect(page.getByRole('group', { name: '選択した文字の書式' })).toBeVisible()
   // Move the native caret in the same event turn so selectionchange cannot precede Enter.
   await body.evaluate((element) => {
     element.addEventListener('keydown', () => document.getSelection()?.collapseToEnd(), {
@@ -221,8 +212,7 @@ test('既存リンクの属性を引き継ぎ、新しいリンクの開き方�
   await url.fill('/updated')
   await url.press('Enter')
   await body.locator('p').last().click()
-  await body.press('Home')
-  await body.press('Shift+End')
+  await selectWithKeys(body, ['Home', 'Shift+End'], '新しいリンク')
   await body.press('Control+k')
   await expect(newTab).not.toBeChecked()
   await url.fill('example.com/guide')
@@ -301,11 +291,7 @@ test('貼り付けとドロップで画像を挿入し、代替テキストを�
   })
   const body = page.getByRole('textbox', { name: '本文', exact: true })
   await body.locator('p').nth(1).click()
-  await body.press('Home')
-  await body.press('Shift+End')
-  await expect
-    .poll(() => body.evaluate(() => document.getSelection()?.toString()))
-    .toBe('置き換える文字')
+  await selectWithKeys(body, ['Home', 'Shift+End'], '置き換える文字')
   await expect(page.getByRole('group', { name: '選択した文字の書式' })).toBeVisible()
   // Hold the real request while the author continues in a different paragraph.
   // The completed paste should still replace the original selection.
