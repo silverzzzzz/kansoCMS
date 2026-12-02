@@ -1,8 +1,13 @@
+import { richTextDocSchema } from '@kanso/shared'
 import { useQuery } from '@tanstack/react-query'
 import { type NodeViewProps, NodeViewWrapper } from '@tiptap/react'
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { calendarSettingsQuery, formsListQuery } from '../../api/queries.ts'
+import { CodeField } from '../code/CodeField.tsx'
+import { CodeWorkspace } from '../code/CodeWorkspace.tsx'
+import { type DraftPreviewInput, PREVIEW_FOCUS_ATTRIBUTE } from '../code/DraftPreview.tsx'
 import { FormPicker } from '../forms/FormPicker.tsx'
+import { DraftContext } from './draft-context.ts'
 
 export function ImageView({ node, updateAttributes }: NodeViewProps) {
   const id = useId()
@@ -34,22 +39,67 @@ export function ImageView({ node, updateAttributes }: NodeViewProps) {
   )
 }
 
-export function HtmlView({ node, updateAttributes }: NodeViewProps) {
-  const id = useId()
+/**
+ * The body as it stands, with this block marked so the preview opens at it.
+ * The mark goes only into what is sent for the preview, never into the page.
+ */
+function blockPreview(
+  editor: NodeViewProps['editor'],
+  getPos: NodeViewProps['getPos'],
+  draft: { title: string; customCss: string | null } | null,
+): DraftPreviewInput | null {
+  const pos = getPos()
+  const node = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null
+  if (typeof pos !== 'number' || node?.type.name !== 'rawHtml') return null
+  const marked = editor.state.tr.setNodeAttribute(
+    pos,
+    'html',
+    `<span ${PREVIEW_FOCUS_ATTRIBUTE}></span>${node.attrs.html}`,
+  )
+  const parsed = richTextDocSchema.safeParse(marked.doc.toJSON())
+  if (!parsed.success) return null
+  return {
+    title: draft?.title ?? '',
+    bodyJson: parsed.data,
+    customCss: draft?.customCss ?? null,
+  }
+}
+
+export function HtmlView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+  // The code editor loads when the block is opened, not with every page that has one.
+  const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const draft = useContext(DraftContext)
+  const html: string = node.attrs.html
+  const update = (value: string) => updateAttributes({ html: value })
   return (
     <NodeViewWrapper contentEditable={false}>
-      <details className="editor-node-controls">
+      <details
+        className="editor-node-controls"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
         <summary>HTML ブロックを編集</summary>
-        <label htmlFor={id}>HTML ソース</label>
-        <textarea
-          id={id}
-          className="admin-field"
-          rows={5}
-          spellCheck={false}
-          value={node.attrs.html}
-          onChange={(event) => updateAttributes({ html: event.target.value })}
-        />
+        {open && (
+          <CodeField
+            label="HTML ソース"
+            language="html"
+            value={html}
+            onChange={update}
+            onExpand={() => setExpanded(true)}
+          />
+        )}
       </details>
+      {expanded && (
+        <CodeWorkspace
+          title="HTML ブロック"
+          label="HTML ソース"
+          language="html"
+          value={html}
+          onChange={update}
+          preview={blockPreview(editor, getPos, draft)}
+          onClose={() => setExpanded(false)}
+        />
+      )}
     </NodeViewWrapper>
   )
 }

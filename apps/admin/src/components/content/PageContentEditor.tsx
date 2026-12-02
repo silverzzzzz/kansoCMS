@@ -1,7 +1,7 @@
 import { PAGE_CSS_MAX_LENGTH } from '@kanso/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../../api/client.ts'
 import { type PageItem, pagesListQuery, sectionCatalogQuery } from '../../api/queries.ts'
 import { unwrap } from '../../api/request.ts'
@@ -13,8 +13,10 @@ import {
   parsePageDraft,
 } from '../../lib/content-values.ts'
 import { descendantIds, flattenPageTree } from '../../lib/page-tree.ts'
-import { SelectField, TextareaField, TextField } from '../fields.tsx'
-import { Alert, inputClass } from '../ui.tsx'
+import { CodeField } from '../code/CodeField.tsx'
+import { CodeWorkspace } from '../code/CodeWorkspace.tsx'
+import { SelectField, TextField } from '../fields.tsx'
+import { Alert } from '../ui.tsx'
 import { ContentForm } from './ContentForm.tsx'
 import { ContentRecordFrame } from './ContentRecordFrame.tsx'
 import { useContentRecord } from './useContentRecord.ts'
@@ -70,6 +72,10 @@ export function PageContentEditor({
       },
     })
   const errors = contentErrors(save.error)
+  // The code editor loads when the section is opened; it starts open when there is CSS.
+  const [cssOpen, setCssOpen] = useState(() => (item?.customCss ?? '') !== '')
+  const [cssExpanded, setCssExpanded] = useState(false)
+  const setCss = (customCss: string) => setValue((old) => ({ ...old, customCss }))
   const excluded = item ? descendantIds(pages, item.id) : new Set<number>()
   const parent = pages.find((page) => page.id === value.parentId)
   const path = parent ? `/${parent.path}/${value.content.slug}` : `/${value.content.slug}`
@@ -107,6 +113,8 @@ export function PageContentEditor({
         save={save}
         onReload={reload}
         publicPath={path}
+        // Previews of HTML blocks show the page with its CSS (both administrators only).
+        customCss={isAdmin ? value.customCss : null}
       >
         <section className="space-y-4 border border-neutral-200 bg-white p-4">
           {!item && (
@@ -181,32 +189,49 @@ export function PageContentEditor({
         {(isAdmin || value.customCss !== '') && (
           <details
             className="border border-neutral-200 bg-white p-4"
-            open={value.customCss !== '' || errors.customCss ? true : undefined}
+            open={cssOpen || errors.customCss ? true : undefined}
+            onToggle={(event) => setCssOpen(event.currentTarget.open)}
           >
             <summary className="cursor-pointer text-sm font-semibold">このページの CSS</summary>
-            <div className="mt-4">
-              <TextareaField
-                label="CSS"
-                name="customCss"
-                rows={10}
-                maxLength={PAGE_CSS_MAX_LENGTH}
-                spellCheck={false}
-                className={`${inputClass} font-mono text-xs leading-5`}
-                readOnly={!isAdmin}
-                error={errors.customCss}
-                hint={
-                  isAdmin
-                    ? 'このページにだけ効く CSS です。公開ページの <head> に <style> として入ります。埋め込んだ iframe の中には効きません。'
-                    : '管理者だけが変更できます。'
-                }
-                value={value.customCss}
-                onChange={(event) => {
-                  const customCss = event.target.value
-                  setValue((old) => ({ ...old, customCss }))
-                }}
-              />
-            </div>
+            {(cssOpen || errors.customCss) && (
+              <div className="mt-4">
+                <CodeField
+                  label="CSS"
+                  language="css"
+                  readOnly={!isAdmin}
+                  error={
+                    errors.customCss ??
+                    (value.customCss.length > PAGE_CSS_MAX_LENGTH
+                      ? `${PAGE_CSS_MAX_LENGTH.toLocaleString('ja-JP')} 文字までです (いま ${value.customCss.length.toLocaleString('ja-JP')} 文字)。`
+                      : undefined)
+                  }
+                  hint={
+                    isAdmin
+                      ? 'このページにだけ効く CSS です。公開ページの <head> に <style> として入ります。埋め込んだ iframe の中には効きません。'
+                      : '管理者だけが変更できます。'
+                  }
+                  value={value.customCss}
+                  onChange={setCss}
+                  onExpand={isAdmin ? () => setCssExpanded(true) : undefined}
+                />
+              </div>
+            )}
           </details>
+        )}
+        {cssExpanded && (
+          <CodeWorkspace
+            title="このページの CSS"
+            label="CSS"
+            language="css"
+            value={value.customCss}
+            onChange={setCss}
+            preview={{
+              title: value.content.title,
+              bodyJson: value.content.bodyJson,
+              customCss: value.customCss,
+            }}
+            onClose={() => setCssExpanded(false)}
+          />
         )}
       </ContentForm>
     </ContentRecordFrame>

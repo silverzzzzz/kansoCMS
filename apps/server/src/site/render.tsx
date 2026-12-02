@@ -33,6 +33,30 @@ interface RenderOptions {
   notice?: Child
 }
 
+/**
+ * A rich-text body as served: calendars and forms filled in, images made
+ * responsive. Shared by public pages and the editor's draft preview.
+ */
+export async function preparePageBody(
+  c: Context<AppEnv>,
+  bodyHtml: string,
+  ownPath: string,
+  ctx: SiteRequestContext,
+  form?: FormState,
+) {
+  const prepared = await prepareForms(
+    c,
+    await prepareCalendars(c, bodyHtml, ctx),
+    ownPath,
+    form,
+    ctx,
+  )
+  return {
+    html: await withResponsiveImages(c.var.kanso, prepared.html),
+    scripts: prepared.scripts,
+  }
+}
+
 export async function renderPage(c: Context<AppEnv>, page: Page, options: RenderOptions = {}) {
   const ctx = options.ctx ?? (await loadSiteContext(c.var.kanso, c.env.SITE_URL))
   const isHome = page.path === 'home'
@@ -42,14 +66,8 @@ export async function renderPage(c: Context<AppEnv>, page: Page, options: Render
     : null
   const prepared = sections
     ? { html: '', scripts: [] as string[] }
-    : await prepareForms(
-        c,
-        await prepareCalendars(c, page.bodyHtml, ctx),
-        ownPath,
-        options.form,
-        ctx,
-      )
-  const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
+    : await preparePageBody(c, page.bodyHtml, ownPath, ctx, options.form)
+  const bodyHtml = prepared.html
   const ogMedia = page.ogMediaId ? await c.var.kanso.media.find(page.ogMediaId) : null
   const ancestors =
     !isHome && page.parentId !== null ? await c.var.kanso.pages.listPublishedAncestors(page) : []
@@ -133,14 +151,8 @@ export async function renderPost(
   const ctx = options.ctx ?? (await loadSiteContext(c.var.kanso, c.env.SITE_URL))
   const ownPath = `/${type.slug}/${post.slug}`
   const ownUrl = absoluteUrl(ctx.origin, ownPath)
-  const prepared = await prepareForms(
-    c,
-    await prepareCalendars(c, post.bodyHtml, ctx),
-    ownPath,
-    options.form,
-    ctx,
-  )
-  const bodyHtml = await withResponsiveImages(c.var.kanso, prepared.html)
+  const prepared = await preparePageBody(c, post.bodyHtml, ownPath, ctx, options.form)
+  const bodyHtml = prepared.html
   const [fields, related] = await Promise.all([
     preparePostFields(c.var.kanso, type.fieldsJson, post.fieldsJson),
     c.var.kanso.posts.listRelated({

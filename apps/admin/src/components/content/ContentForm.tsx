@@ -1,9 +1,10 @@
 import type { ContentStatus } from '@kanso/shared'
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { docToText, suggestAi } from '../../lib/ai.ts'
 import { type ContentFormValue, contentErrors, titleSlug } from '../../lib/content-values.ts'
 import { SaveBar } from '../editing/SaveBar.tsx'
 import type { EditorSave } from '../editing/useEditorSave.ts'
+import { DraftContext } from '../editor/draft-context.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { SelectField, SlugField, TextareaField, TextField } from '../fields.tsx'
 import { MediaField } from '../media/MediaField.tsx'
@@ -44,6 +45,7 @@ export function ContentForm({
   children,
   creating,
   saved,
+  customCss = null,
 }: {
   kind: 'page' | 'post'
   value: ContentFormValue
@@ -57,8 +59,11 @@ export function ContentForm({
   creating: boolean
   /** The stored state and last save, for the save button's wording. */
   saved?: { status: string; updatedAt: string }
+  /** The page's unsaved CSS, for previews opened from blocks in the body. */
+  customCss?: string | null
   children: ReactNode
 }) {
+  const draft = useMemo(() => ({ title: value.title, customCss }), [value.title, customCss])
   const [fallbackSlug] = useState(() => `${kind}-${crypto.randomUUID().slice(0, 8)}`)
   const [reloadError, setReloadError] = useState(false)
   const [reloading, setReloading] = useState(false)
@@ -156,13 +161,15 @@ export function ContentForm({
           />
           <div ref={bodyField}>
             <p className="mb-2 text-sm font-medium text-neutral-800">本文</p>
-            <Editor
-              key={editorKey}
-              content={value.bodyJson}
-              onChange={(bodyJson) => onChange({ bodyJson })}
-              onUploadingChange={onUploadingChange}
-              onInvalidChange={onInvalidChange}
-            />
+            <DraftContext.Provider value={draft}>
+              <Editor
+                key={editorKey}
+                content={value.bodyJson}
+                onChange={(bodyJson) => onChange({ bodyJson })}
+                onUploadingChange={onUploadingChange}
+                onInvalidChange={onInvalidChange}
+              />
+            </DraftContext.Provider>
             {errors.bodyJson && (
               <p role="alert" className="mt-1 text-xs text-red-700">
                 {errors.bodyJson}

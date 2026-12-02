@@ -40,7 +40,7 @@ test('固定ページに「このページの CSS」を書くと、そのペー�
 
   // Opening the page again shows what was saved.
   await page.goto(`/_admin/pages/${id}`)
-  await expect(page.getByLabel('CSS', { exact: true })).toHaveValue(
+  await expect(page.getByLabel('CSS', { exact: true })).toHaveText(
     'article.page h1 { color: rgb(200, 0, 0); }',
   )
 })

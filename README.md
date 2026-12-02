@@ -15,6 +15,8 @@ A minimal, WordPress-shaped CMS that runs entirely on Cloudflare (Workers + D1 +
 - Bundled Default and Paper themes, switchable in site settings
 - Shopify-style customize editor: compose pages from theme sections (hero, text, latest posts, …) with a live preview, plus theme-wide settings (accent color, footer, social links) — no code, no Liquid
 - Per-page CSS for administrators, emitted in that page's `<head>` after the theme's styles
+- A code editor (CodeMirror) for page CSS and HTML blocks that marks unclosed tags and braces and
+  what the browser cannot use, with a side-by-side preview of the unsaved page
 - A starter site for a small business (sectioned home and services pages, about, contact form, news posts, images) installed at setup by default, and removable later without touching what you edited
 - Scheduled publishing, a menu builder, trash with restore, content duplication and expiring draft-share links, pinned posts, a custom 404 page and maintenance mode
 - Per-post-type custom fields, page templates and optional Workers AI assist (excerpt and SEO text from the body, image alt text from the image itself)

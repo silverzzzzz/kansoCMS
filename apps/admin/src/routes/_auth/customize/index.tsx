@@ -24,6 +24,7 @@ import { SaveBar } from '../../../components/editing/SaveBar.tsx'
 import { useEditorLeaveGuard } from '../../../components/editing/useEditorSave.ts'
 import { PageHeading } from '../../../components/PageHeading.tsx'
 import { Alert, Button, EmptyState, inputClass } from '../../../components/ui.tsx'
+import { injectBase } from '../../../lib/preview-html.ts'
 
 type CustomizeSearch = { page?: number }
 
@@ -130,10 +131,6 @@ function CustomizePage() {
 
 function newSection(item: SectionCatalogItem): PageSection {
   return { id: crypto.randomUUID(), type: item.type, settings: defaultSettings(item.fields) }
-}
-
-function injectBase(html: string): string {
-  return html.replace(/<head([^>]*)>/i, `<head$1><base href="${window.location.origin}/">`)
 }
 
 function Editor({

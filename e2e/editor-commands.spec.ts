@@ -155,7 +155,7 @@ test('選択中のリンク編集とスラッシュ挿入は本文と選択を�
   await page.reload()
   await expect(body.locator('h2')).toHaveText('新しい見出し')
   await body.getByText('HTML ブロックを編集').click()
-  await expect(body.getByLabel('HTML ソース')).toHaveValue('<p>追記</p>')
+  await expect(body.getByLabel('HTML ソース')).toHaveText('<p>追記</p>')
 })
 
 test('カーソルを末尾に移した直後の改行で、選択していた文字が消えない', async ({ page, api }) => {
