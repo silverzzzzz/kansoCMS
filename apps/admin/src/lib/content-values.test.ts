@@ -1,3 +1,4 @@
+import type { RichTextDoc } from '@kanso/shared'
 import { describe, expect, it } from 'vitest'
 import {
   contentPayload,
@@ -6,6 +7,7 @@ import {
   parsePageDraft,
   parsePostDraft,
   titleSlug,
+  trimTrailingEmptyParagraphs,
 } from './content-values.ts'
 import { toDateTimeLocal } from './datetime.ts'
 
@@ -58,5 +60,40 @@ describe('content editor values', () => {
     expect(parsePageDraft({ ...page, customCss: 42 })).toBeNull()
     expect(parsePageDraft({ ...page, content: { ...content, bodyJson: {} } })).toBeNull()
     expect(parsePostDraft(page)).toBeNull()
+  })
+
+  it('does not count or keep the empty paragraphs the editor adds below a final block', () => {
+    const block = { type: 'rawHtml' as const, attrs: { html: '<div>x</div>' } }
+    const text = { type: 'paragraph' as const, content: [{ type: 'text' as const, text: 'a' }] }
+    const doc = (...content: RichTextDoc['content']) => ({ type: 'doc' as const, content })
+    expect(trimTrailingEmptyParagraphs(doc(text, block, { type: 'paragraph' }))).toEqual(
+      doc(text, block),
+    )
+    expect(
+      trimTrailingEmptyParagraphs(
+        doc(block, { type: 'paragraph', content: [] }, { type: 'paragraph' }),
+      ),
+    ).toEqual(doc(block))
+    // Empty paragraphs in the middle and paragraphs with text stay; a blank body keeps its one.
+    const middle = doc({ type: 'paragraph' }, block, text)
+    expect(trimTrailingEmptyParagraphs(middle)).toBe(middle)
+    expect(trimTrailingEmptyParagraphs(doc({ type: 'paragraph' }))).toEqual(
+      doc({ type: 'paragraph' }),
+    )
+    // A stored body that ends with them opens without them, so opening it is not an edit.
+    const stored = {
+      title: 'ページ',
+      slug: 'page',
+      status: 'published',
+      publishedAt: null,
+      bodyJson: doc(text, block, { type: 'paragraph' }),
+      excerpt: null,
+      seoTitle: null,
+      seoDescription: null,
+      ogMediaId: null,
+      noindex: false,
+      canonicalUrl: null,
+    } as Parameters<typeof contentValue>[0]
+    expect(contentValue(stored).bodyJson).toEqual(doc(text, block))
   })
 })

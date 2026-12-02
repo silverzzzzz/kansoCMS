@@ -1,4 +1,4 @@
-import { THEME_NAMES, THEMES, type ThemeName } from '@kanso/shared'
+import { SITE_CODE_MAX_LENGTH, THEME_NAMES, THEMES, type ThemeName } from '@kanso/shared'
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -8,6 +8,7 @@ import { pagesListQuery, postTypesQuery, settingsQuery } from '../../../api/quer
 import { unwrap } from '../../../api/request.ts'
 import { CalendarFeedSection } from '../../../components/calendar/CalendarFeedSection.tsx'
 import { CalendarSettingsSection } from '../../../components/calendar/CalendarSettingsSection.tsx'
+import { CodeField } from '../../../components/code/CodeField.tsx'
 import { SaveBar } from '../../../components/editing/SaveBar.tsx'
 import { confirmEditorLeave, useEditorSave } from '../../../components/editing/useEditorSave.ts'
 import { SelectField, TextareaField, TextField } from '../../../components/fields.tsx'
@@ -76,6 +77,14 @@ function SettingsPage() {
       <UpdatesSection />
     </div>
   )
+}
+
+/** The code fields take any length while typing; say so before the server refuses it. */
+function tooLong(code: string | null): string | undefined {
+  const length = code?.length ?? 0
+  if (length <= SITE_CODE_MAX_LENGTH) return undefined
+  const limit = SITE_CODE_MAX_LENGTH.toLocaleString('ja-JP')
+  return `${limit} 文字までです (いま ${length.toLocaleString('ja-JP')} 文字)。`
 }
 
 function settingsErrors(error: unknown) {
@@ -392,27 +401,23 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
         >
           コードの追加
         </h3>
-        <TextareaField
+        <CodeField
           label="カスタム head"
-          hint="&lt;/head&gt; の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。"
-          error={siteErrors.headHtml}
-          name="headHtml"
-          maxLength={16000}
-          className={`${inputClass} font-mono text-xs`}
-          rows={6}
+          language="html"
+          loadWhenNear
+          hint="</head> の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。"
+          error={siteErrors.headHtml ?? tooLong(site.headHtml)}
           value={site.headHtml ?? ''}
-          onChange={(event) => setSite({ ...site, headHtml: event.target.value })}
+          onChange={(headHtml) => setSite({ ...site, headHtml })}
         />
-        <TextareaField
+        <CodeField
           label="カスタム body 末尾"
-          hint="&lt;/body&gt; の直前にそのまま出力されます。"
-          error={siteErrors.bodyEndHtml}
-          name="bodyEndHtml"
-          maxLength={16000}
-          className={`${inputClass} font-mono text-xs`}
-          rows={6}
+          language="html"
+          loadWhenNear
+          hint="</body> の直前にそのまま出力されます。"
+          error={siteErrors.bodyEndHtml ?? tooLong(site.bodyEndHtml)}
           value={site.bodyEndHtml ?? ''}
-          onChange={(event) => setSite({ ...site, bodyEndHtml: event.target.value })}
+          onChange={(bodyEndHtml) => setSite({ ...site, bodyEndHtml })}
         />
         <h3
           id="settings-pages"

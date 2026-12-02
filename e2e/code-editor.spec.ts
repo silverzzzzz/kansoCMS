@@ -146,6 +146,37 @@ test('HTML ブロックを広げて編集すると、閉じ忘れを知らせ、
   await expect(page.locator('.e2e-html strong')).toHaveText('できあがり')
 })
 
+test('本文の最後がブロックのページは、開いて押しただけでは変更ありにならない', async ({
+  page,
+  api,
+}) => {
+  const { id } = await createPage(api, `E2E 末尾 ${uniqueSuffix()}`, {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'ブロックの前' }] },
+      { type: 'rawHtml', attrs: { html: '<p>最後のブロック</p>' } },
+    ],
+  })
+  await page.goto(`/_admin/pages/${id}`)
+  const body = page.getByRole('textbox', { name: '本文', exact: true })
+  await body.getByText('HTML ブロックを編集').click()
+  // The editor puts an empty paragraph below the final block so that the cursor can go there.
+  await expect(body.locator(':scope > p')).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await expect(page.getByText('未保存の変更があります')).toHaveCount(0)
+
+  // Writing in it is an edit, and saving keeps it.
+  await body.locator(':scope > p').last().click()
+  await page.keyboard.type('ブロックの後')
+  await expect(page.getByText('未保存の変更があります')).toBeVisible()
+  await savePage(page, id)
+  const saved = await (await api.get(`/api/v1/pages/${id}`)).json()
+  expect(saved.item.bodyJson.content.at(-1)).toEqual({
+    type: 'paragraph',
+    content: [{ type: 'text', text: 'ブロックの後' }],
+  })
+})
+
 test('スマートフォンの幅では、編集とプレビューを切り替えて見る', async ({ page, api }) => {
   const title = `E2E 狭い画面 ${uniqueSuffix()}`
   const { id } = await createPage(api, title)

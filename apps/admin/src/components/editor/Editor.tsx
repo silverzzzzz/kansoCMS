@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image'
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useId, useRef, useState } from 'react'
+import { trimTrailingEmptyParagraphs } from '../../lib/content-values.ts'
 import { ImageView } from './BlockViews.tsx'
 import { CalendarBlock } from './CalendarBlock.ts'
 import { isAllowedLink } from './commands.ts'
@@ -130,7 +131,8 @@ export function Editor({
         return
       }
       setError(null)
-      onChange(parsed.data)
+      // The paragraph the editor adds below a final block is not an edit (see the function).
+      onChange(trimTrailingEmptyParagraphs(parsed.data))
     },
   })
 

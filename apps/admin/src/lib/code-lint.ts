@@ -153,6 +153,7 @@ export function lintCss(
   text: string,
   support: CssSupport | null = browserCssSupport,
 ): CodeProblem[] {
+  if (!text.trim()) return []
   const structural = scanCss(text)
   // A missing brace makes everything after it read differently; fix it first.
   if (structural.length > 0) return structural
@@ -290,6 +291,8 @@ export function lintHtml(
   text: string,
   support: CssSupport | null = browserCssSupport,
 ): CodeProblem[] {
+  // The parser marks an empty document as an error; an empty field is fine.
+  if (!text.trim()) return []
   const problems: CodeProblem[] = []
   const tagName = (node: SyntaxNode | null) => {
     const name = node?.getChild('TagName')

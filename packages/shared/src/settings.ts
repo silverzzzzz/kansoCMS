@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { notifyToSchema } from './forms.ts'
 import { themeNameSchema } from './themes.ts'
 
+/** Longest extra HTML for the end of <head> or <body> (headHtml, bodyEndHtml). */
+export const SITE_CODE_MAX_LENGTH = 16_000
+
 /** Site-wide settings stored as JSON rows in the `settings` table. */
 export const siteSettingsSchema = z.object({
   title: z.string().min(1).max(120).default('kansoCMS'),
@@ -21,9 +24,9 @@ export const siteSettingsSchema = z.object({
   /** Content value of `<meta name="google-site-verification">` (Search Console). */
   googleSiteVerification: z.string().trim().max(200).default(''),
   /** Raw HTML injected at the end of `<head>` on every public page (admin-only). */
-  headHtml: z.string().max(16_000).nullable().default(null),
+  headHtml: z.string().max(SITE_CODE_MAX_LENGTH).nullable().default(null),
   /** Raw HTML injected just before `</body>` on every public page (admin-only). */
-  bodyEndHtml: z.string().max(16_000).nullable().default(null),
+  bodyEndHtml: z.string().max(SITE_CODE_MAX_LENGTH).nullable().default(null),
   /** Extra robots.txt rules appended before the `Sitemap:` line (admin-only). */
   robotsExtra: z.string().max(4096).nullable().default(null),
   /**

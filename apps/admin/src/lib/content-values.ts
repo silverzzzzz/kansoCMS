@@ -26,6 +26,23 @@ export type ContentFormValue = {
   canonicalUrl: string
 }
 
+/**
+ * The body without the empty paragraphs at its end (keeping at least one
+ * node). The editor adds one after a final block (an image, an HTML block, a
+ * heading…) the first time the body is clicked, so that the cursor can go
+ * below it. That is no edit, and an empty paragraph at the end shows nothing
+ * on the page, so neither the draft nor the saved body keeps them.
+ */
+export function trimTrailingEmptyParagraphs(doc: RichTextDoc): RichTextDoc {
+  let end = doc.content.length
+  while (end > 1) {
+    const last = doc.content[end - 1]
+    if (last?.type !== 'paragraph' || (last.content?.length ?? 0) > 0) break
+    end--
+  }
+  return end === doc.content.length ? doc : { ...doc, content: doc.content.slice(0, end) }
+}
+
 type ServerContent = Pick<PostItem, Exclude<keyof ContentFormValue, 'manualSlug'>>
 export function contentValue(item?: ServerContent): ContentFormValue {
   return {
@@ -35,7 +52,9 @@ export function contentValue(item?: ServerContent): ContentFormValue {
     status: item?.status ?? 'draft',
     publishedAt: toDateTimeLocal(item?.publishedAt ?? null),
     // ProseMirror requires an editable paragraph even in a blank document.
-    bodyJson: item?.bodyJson ?? { type: 'doc', content: [{ type: 'paragraph' }] },
+    bodyJson: item?.bodyJson
+      ? trimTrailingEmptyParagraphs(item.bodyJson)
+      : { type: 'doc', content: [{ type: 'paragraph' }] },
     excerpt: item?.excerpt ?? '',
     seoTitle: item?.seoTitle ?? '',
     seoDescription: item?.seoDescription ?? '',

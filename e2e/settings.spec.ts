@@ -25,3 +25,35 @@ test('設定は目次から移動でき、言語とタイムゾーンを選ん�
     await api.put('/api/v1/settings/site', { data: before })
   }
 })
+
+test('カスタム head と body 末尾はコードエディターで書け、閉じ忘れを知らせる', async ({
+  page,
+  api,
+}) => {
+  const before = (await (await api.get('/api/v1/settings')).json()).site
+  try {
+    await page.goto('/_admin/settings')
+    await page
+      .getByRole('navigation', { name: '設定の項目' })
+      .getByRole('link', { name: 'コードの追加' })
+      .click()
+    const head = page.getByRole('textbox', { name: 'カスタム head' })
+    await head.fill('<meta name="e2e-code" content="1">\n<div>')
+    await expect(
+      page.getByRole('button', { name: '2 行目: <div> を閉じる </div> がありません。' }),
+    ).toBeVisible()
+    await head.fill('<meta name="e2e-code" content="1">')
+    await expect(page.getByText('確認してほしい箇所')).toHaveCount(0)
+    await page
+      .getByRole('textbox', { name: 'カスタム body 末尾' })
+      .fill('<div id="e2e-body-end">末尾のコード</div>')
+    await page.getByRole('button', { name: 'サイト設定を保存' }).click()
+    await expect(page.getByText('保存しました', { exact: true }).first()).toBeVisible()
+
+    await page.goto('/')
+    await expect(page.locator('meta[name="e2e-code"]')).toHaveAttribute('content', '1')
+    await expect(page.locator('#e2e-body-end')).toHaveText('末尾のコード')
+  } finally {
+    await api.put('/api/v1/settings/site', { data: before })
+  }
+})

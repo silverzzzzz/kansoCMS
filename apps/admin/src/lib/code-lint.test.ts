@@ -70,6 +70,14 @@ describe('lintCss', () => {
 })
 
 describe('lintHtml', () => {
+  it('has nothing to say about an empty field', () => {
+    // The parser alone marks an empty document as an error.
+    expect(lintHtml('', support)).toEqual([])
+    expect(lintHtml(' \n ', support)).toEqual([])
+    expect(lintCss('', support)).toEqual([])
+    expect(lintHtml('ただの文', support)).toEqual([])
+  })
+
   it('passes good HTML, with void elements and end tags HTML lets you omit', () => {
     const html =
       '<div class="a"><p>one<p>two</div><img src="a.png" alt=""><br><ul><li>a<li>b</ul>' +
