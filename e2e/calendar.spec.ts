@@ -17,6 +17,23 @@ function today(): string {
   return local.toISOString().slice(0, 10)
 }
 
+/**
+ * Today in the site's time zone: the public calendar's "today". It differs
+ * from the browser's when they are on different dates (CI runs in UTC, the
+ * site in Asia/Tokyo, so from midnight to 9:00 in Japan).
+ */
+async function siteToday(api: APIRequestContext): Promise<string> {
+  const { site } = (await (await api.get('/api/v1/settings')).json()) as {
+    site: { timezone: string }
+  }
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: site.timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
 async function withCalendarSettings(api: APIRequestContext, run: () => Promise<void>) {
   const before = (await (await api.get('/api/v1/calendar')).json()).settings
   try {
@@ -138,7 +155,7 @@ test('管理画面のカレンダーで予定を追加・変更・削除でき�
 test('本文にカレンダーを置くと、公開ページに月の表と予定が出る', async ({ page, api }) => {
   await withCalendarSettings(api, async () => {
     await api.put('/api/v1/settings/calendar', { data: { enabled: true } })
-    const date = today()
+    const date = await siteToday(api)
     const title = `E2E 公開の催し ${uniqueSuffix()}`
     const created = await api.post('/api/v1/calendar/entries', {
       data: {
