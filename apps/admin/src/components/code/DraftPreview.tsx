@@ -10,6 +10,26 @@ export type DraftPreviewInput = {
   customCss: string | null
 }
 
+/** One of the server's draft renderers and what to send it. */
+export type DraftPreviewRequest = {
+  url: '/preview/draft/page' | '/preview/draft/site'
+  body: unknown
+}
+
+/** A page with its unsaved body and CSS (page CSS, HTML blocks). */
+export function pagePreview(input: DraftPreviewInput): DraftPreviewRequest {
+  return { url: '/preview/draft/page', body: input }
+}
+
+/** A page of the site with the unsaved カスタム head / body 末尾 (settings). */
+export function sitePreview(input: {
+  headHtml: string | null
+  bodyEndHtml: string | null
+  pageId: number | null
+}): DraftPreviewRequest {
+  return { url: '/preview/draft/site', body: input }
+}
+
 /** Marks the HTML block being edited, so the preview can open at it. */
 export const PREVIEW_FOCUS_ATTRIBUTE = 'data-kanso-preview-focus'
 
@@ -17,12 +37,19 @@ const DELAY_MS = 400
 
 /**
  * The page as it would look with the unsaved draft, rendered by the server
- * (`POST /preview/draft/page`) and shown in a frame that never runs script:
- * the srcdoc frame shares the admin's origin. Updates after a pause in typing
- * and keeps its scroll position across updates.
+ * (`POST /preview/draft/page` or `/preview/draft/site`) and shown in a frame
+ * that never runs script: the srcdoc frame shares the admin's origin. Updates
+ * after a pause in typing and keeps its scroll position across updates.
  */
-export function DraftPreview({ input, narrow }: { input: DraftPreviewInput; narrow: boolean }) {
-  const json = JSON.stringify(input)
+export function DraftPreview({
+  request,
+  narrow,
+}: {
+  request: DraftPreviewRequest
+  narrow: boolean
+}) {
+  const { url } = request
+  const json = JSON.stringify(request.body)
   const [html, setHtml] = useState('')
   const [error, setError] = useState<string | null>(null)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -36,7 +63,7 @@ export function DraftPreview({ input, narrow }: { input: DraftPreviewInput; narr
     const timer = setTimeout(
       async () => {
         try {
-          const response = await fetch('/preview/draft/page', {
+          const response = await fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'content-type': 'application/json' },
@@ -44,7 +71,7 @@ export function DraftPreview({ input, narrow }: { input: DraftPreviewInput; narr
             signal: controller.signal,
           })
           if (response.status === 403) {
-            setError('HTML ブロックとページの CSS のプレビューは、管理者だけが使えます。')
+            setError('このプレビューは管理者だけが使えます。')
             return
           }
           if (!response.ok) throw new Error(String(response.status))
@@ -65,7 +92,7 @@ export function DraftPreview({ input, narrow }: { input: DraftPreviewInput; narr
       clearTimeout(timer)
       controller.abort()
     }
-  }, [json])
+  }, [url, json])
 
   return (
     <div className="flex h-full min-h-0 flex-col">

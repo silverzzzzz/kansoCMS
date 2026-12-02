@@ -5,6 +5,7 @@ import {
   pageCssSchema,
   pageSectionsSchema,
   richTextDocSchema,
+  SITE_CODE_MAX_LENGTH,
   sectionValuesSchemaFor,
 } from '@kanso/shared'
 import { ADMIN_PATH } from '@kanso/shared/admin-path'
@@ -33,6 +34,19 @@ const draftPageSchema = z.object({
   /** Unsaved page CSS. Like saving it, administrators only. */
   customCss: pageCssSchema.optional(),
 })
+
+const draftSiteSchema = z.object({
+  /** Unsaved カスタム head / カスタム body 末尾 (site settings, administrators only). */
+  headHtml: z.string().max(SITE_CODE_MAX_LENGTH).nullable().default(null),
+  bodyEndHtml: z.string().max(SITE_CODE_MAX_LENGTH).nullable().default(null),
+  /** The fixed page to show them on; without it the `home` page. */
+  pageId: idSchema.nullable().default(null),
+})
+
+/** Blank code is no code, as when the settings are saved. */
+function code(value: string | null): string | null {
+  return value?.trim() ? value : null
+}
 
 /** The bar above a preview, so nobody mistakes a draft for the published page. */
 function previewNotice(ctx: SiteRequestContext, editPath?: string) {
@@ -128,6 +142,50 @@ export const preview = new Hono<AppEnv>()
         extras={extras}
       >
         {content}
+      </ctx.theme.Layout>,
+    )
+  })
+  /**
+   * Show a page with unsaved カスタム head / カスタム body 末尾 (the settings'
+   * code editor). Administrators only, like the settings themselves. A site
+   * whose `/` is a post list, or that has no pages, gets the plain front page.
+   */
+  .post('/draft/site', zValidator('json', draftSiteSchema, validationHook), async (c) => {
+    if (c.var.principal?.kind !== 'session') throw KansoError.unauthorized()
+    if (!canUseRawHtml(c.var.principal)) {
+      throw KansoError.forbidden('Site code is for administrators')
+    }
+    const { headHtml, bodyEndHtml, pageId } = c.req.valid('json')
+    c.header('cache-control', 'no-store')
+    c.header('x-robots-tag', 'noindex')
+
+    const [loaded, page] = await Promise.all([
+      loadSiteContext(c.var.kanso, c.env.SITE_URL),
+      pageId === null
+        ? c.var.kanso.pages.findPublishedByPath('home')
+        : c.var.kanso.pages.get(pageId),
+    ])
+    const ctx: SiteRequestContext = {
+      ...loaded,
+      siteExtras: {
+        ...loaded.siteExtras,
+        headHtml: code(headHtml),
+        bodyEndHtml: code(bodyEndHtml),
+      },
+    }
+    if (page) return renderPage(c, page, { preview: true, ctx })
+    return c.html(
+      <ctx.theme.Layout
+        meta={ctx.meta({ title: null, path: '/', noindex: true, nofollow: true })}
+        nav={ctx.nav}
+        search={ctx.search}
+        themeSettings={ctx.themeSettings}
+        extras={ctx.siteExtras}
+      >
+        <section class="page">
+          <h1>{ctx.site.name}</h1>
+          <p>{ctx.messages.home.running}</p>
+        </section>
       </ctx.theme.Layout>,
     )
   })

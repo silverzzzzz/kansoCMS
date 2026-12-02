@@ -9,6 +9,8 @@ import { unwrap } from '../../../api/request.ts'
 import { CalendarFeedSection } from '../../../components/calendar/CalendarFeedSection.tsx'
 import { CalendarSettingsSection } from '../../../components/calendar/CalendarSettingsSection.tsx'
 import { CodeField } from '../../../components/code/CodeField.tsx'
+import { CodeWorkspace } from '../../../components/code/CodeWorkspace.tsx'
+import { sitePreview } from '../../../components/code/DraftPreview.tsx'
 import { SaveBar } from '../../../components/editing/SaveBar.tsx'
 import { confirmEditorLeave, useEditorSave } from '../../../components/editing/useEditorSave.ts'
 import { SelectField, TextareaField, TextField } from '../../../components/fields.tsx'
@@ -78,6 +80,22 @@ function SettingsPage() {
     </div>
   )
 }
+
+type SiteCodeKey = 'headHtml' | 'bodyEndHtml'
+
+/** The code added to every public page (コードの追加). */
+const SITE_CODE_FIELDS: { key: SiteCodeKey; label: string; hint: string }[] = [
+  {
+    key: 'headHtml',
+    label: 'カスタム head',
+    hint: '</head> の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。',
+  },
+  {
+    key: 'bodyEndHtml',
+    label: 'カスタム body 末尾',
+    hint: '</body> の直前にそのまま出力されます。',
+  },
+]
 
 /** The code fields take any length while typing; say so before the server refuses it. */
 function tooLong(code: string | null): string | undefined {
@@ -155,6 +173,10 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
     sameAs: initial.organization.sameAs.join('\n'),
   }))
   const [forms, setForms] = useState(initial.forms)
+  // The large editor for one of the code fields, and the page its preview shows (null: the top page).
+  const [codeExpanded, setCodeExpanded] = useState<SiteCodeKey | null>(null)
+  const [previewPageId, setPreviewPageId] = useState<number | null>(null)
+  const expandedField = SITE_CODE_FIELDS.find((field) => field.key === codeExpanded)
   const saveSite = useEditorSave({
     value: site,
     onSave: async (value) => {
@@ -401,24 +423,53 @@ function SettingsForms({ onPending }: { onPending: (pending: boolean) => void })
         >
           コードの追加
         </h3>
-        <CodeField
-          label="カスタム head"
-          language="html"
-          loadWhenNear
-          hint="</head> の直前にそのまま出力されます。GA・GTM 等のスニペット用。管理者のみ編集できます。"
-          error={siteErrors.headHtml ?? tooLong(site.headHtml)}
-          value={site.headHtml ?? ''}
-          onChange={(headHtml) => setSite({ ...site, headHtml })}
-        />
-        <CodeField
-          label="カスタム body 末尾"
-          language="html"
-          loadWhenNear
-          hint="</body> の直前にそのまま出力されます。"
-          error={siteErrors.bodyEndHtml ?? tooLong(site.bodyEndHtml)}
-          value={site.bodyEndHtml ?? ''}
-          onChange={(bodyEndHtml) => setSite({ ...site, bodyEndHtml })}
-        />
+        {SITE_CODE_FIELDS.map(({ key, label, hint }) => (
+          <CodeField
+            key={key}
+            label={label}
+            language="html"
+            loadWhenNear
+            hint={hint}
+            error={siteErrors[key] ?? tooLong(site[key])}
+            value={site[key] ?? ''}
+            onChange={(code) => setSite((old) => ({ ...old, [key]: code }))}
+            onExpand={() => setCodeExpanded(key)}
+          />
+        ))}
+        {expandedField && (
+          <CodeWorkspace
+            title={expandedField.label}
+            label={expandedField.label}
+            language="html"
+            value={site[expandedField.key] ?? ''}
+            onChange={(code) => setSite((old) => ({ ...old, [expandedField.key]: code }))}
+            note="閉じても書いた内容は残ります。サイトに出すには、「サイト設定を保存」を押してください。"
+            preview={sitePreview({
+              headHtml: site.headHtml,
+              bodyEndHtml: site.bodyEndHtml,
+              pageId: previewPageId,
+            })}
+            previewKey={previewPageId ?? 'top'}
+            previewControls={
+              <label className="flex items-center gap-2 text-sm">
+                表示するページ
+                <select
+                  className="admin-field max-w-56 px-2 py-1 text-sm"
+                  value={previewPageId ?? ''}
+                  onChange={(event) => setPreviewPageId(Number(event.target.value) || null)}
+                >
+                  <option value="">トップページ</option>
+                  {(pages.data?.items ?? []).map((page) => (
+                    <option key={page.id} value={page.id}>
+                      {page.title} (/{page.path})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            }
+            onClose={() => setCodeExpanded(null)}
+          />
+        )}
         <h3
           id="settings-pages"
           className="scroll-mt-36 border-t border-neutral-200 pt-5 text-base font-semibold"

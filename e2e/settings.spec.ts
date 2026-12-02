@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { test } from './editor-fixtures.ts'
+import { E2E_PREFIX, uniqueSuffix } from './helpers.ts'
 
 test('設定は目次から移動でき、言語とタイムゾーンを選んで保存できる', async ({ page, api }) => {
   const before = (await (await api.get('/api/v1/settings')).json()).site
@@ -31,6 +32,10 @@ test('カスタム head と body 末尾はコードエディターで書け、�
   api,
 }) => {
   const before = (await (await api.get('/api/v1/settings')).json()).site
+  const title = `E2E コードの確認 ${uniqueSuffix()}`
+  const slug = `${E2E_PREFIX}site-code-${uniqueSuffix()}`
+  const created = await api.post('/api/v1/pages', { data: { title, slug, status: 'draft' } })
+  expect(created.status(), await created.text()).toBe(201)
   try {
     await page.goto('/_admin/settings')
     await page
@@ -47,6 +52,27 @@ test('カスタム head と body 末尾はコードエディターで書け、�
     await page
       .getByRole('textbox', { name: 'カスタム body 末尾' })
       .fill('<div id="e2e-body-end">末尾のコード</div>')
+
+    // The large editor previews a chosen page with the unsaved code of both fields.
+    await page.getByRole('button', { name: '広げて編集・プレビュー' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'カスタム head' })
+    await dialog.getByLabel('表示するページ').selectOption({ label: `${title} (/${slug})` })
+    await dialog
+      .getByRole('textbox', { name: 'カスタム head' })
+      .fill('<meta name="e2e-code" content="1">\n<style>h1 { color: rgb(1, 2, 3) }</style>')
+    const frame = dialog.frameLocator('iframe[title="プレビュー"]')
+    const heading = frame.getByRole('heading', { level: 1, name: title })
+    await expect(heading).toBeVisible()
+    await expect(frame.locator('#e2e-body-end')).toHaveText('末尾のコード')
+    await expect
+      .poll(() =>
+        heading
+          .evaluate((node) => getComputedStyle(node).color, null, { timeout: 2_000 })
+          .catch(() => null),
+      )
+      .toBe('rgb(1, 2, 3)')
+    await dialog.getByRole('button', { name: '閉じる' }).click()
+    await expect(page.getByRole('textbox', { name: 'カスタム head' })).toContainText('rgb(1, 2, 3)')
     await page.getByRole('button', { name: 'サイト設定を保存' }).click()
     await expect(page.getByText('保存しました', { exact: true }).first()).toBeVisible()
 

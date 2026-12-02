@@ -238,6 +238,7 @@ Phase 8〜10 で既存テーブルに足した列: `pages.deleted_at` / `posts.d
 | `GET /preview/:kind/:id` | `site/preview` — 下書きを描画。`noindex` + `cache-control: no-store` | セッションのみ (API キーは 401) |
 | `GET /preview/share/:token` | `site/preview` — 共有リンクで下書きを描画。`noindex, nofollow` + `no-store` | 公開 (有効なリンクのみ) |
 | `POST /preview/draft/page` | `site/preview` — 保存前のページを描画する。`sections` (カスタマイズ画面) か、`bodyJson` と `customCss` (コードエディターのプレビュー、Phase 22)。本文のカレンダーとフォームは公開ページと同じく埋める。HTML ブロックと CSS は保存と同じく管理者だけ (編集者は 403)。`noindex` + `no-store` | セッションのみ |
+| `POST /preview/draft/site` | `site/preview` — 保存前の「カスタム head」「カスタム body 末尾」(`headHtml`・`bodyEndHtml`) を入れて、`pageId` の固定ページ (なければ `home`、それもなければ簡単な表紙) を描画する (設定のコードエディターのプレビュー、Phase 22)。`noindex` + `no-store` | セッションの `admin` のみ |
 | `GET /media/:key+` | `media` — R2 → `Cache-Control: public, max-age=31536000, immutable`、sandbox の CSP、`Cross-Origin-Resource-Policy: cross-origin`。縮小版も同じ経路 | 公開 |
 | `GET /api/v1/health`, `GET /api/v1/setup`, `POST /api/v1/setup/options`, `POST /api/v1/setup` | 初期化。`/options` が入力 (サイト名・管理者・`starter`) を受けてパスキー作成オプションを返し、`POST /setup` がパスキーを検証して管理者を作る。`starter: true` でサンプルサイトも作る (失敗してもセットアップは成功し `starter.error` で返す)。`localhost` 以外では Worker のシークレット `SETUP_TOKEN` (16 文字以上) を `x-setup-token` ヘッダーで送らないと 403。未設定なら拒否 (`GET` の `token` が `off` / `required` / `unset` を返す) | 公開 (ユーザー 0 人のときだけ) |
 | `POST /api/v1/auth/passkey/options`, `POST /api/v1/auth/passkey` | パスキーでログイン (ユーザー名なし) → セッション Cookie | 公開 |

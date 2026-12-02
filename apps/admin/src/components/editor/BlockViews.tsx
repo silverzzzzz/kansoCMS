@@ -5,7 +5,11 @@ import { useContext, useId, useState } from 'react'
 import { calendarSettingsQuery, formsListQuery } from '../../api/queries.ts'
 import { CodeField } from '../code/CodeField.tsx'
 import { CodeWorkspace } from '../code/CodeWorkspace.tsx'
-import { type DraftPreviewInput, PREVIEW_FOCUS_ATTRIBUTE } from '../code/DraftPreview.tsx'
+import {
+  type DraftPreviewRequest,
+  PREVIEW_FOCUS_ATTRIBUTE,
+  pagePreview,
+} from '../code/DraftPreview.tsx'
 import { FormPicker } from '../forms/FormPicker.tsx'
 import { DraftContext } from './draft-context.ts'
 
@@ -47,7 +51,7 @@ function blockPreview(
   editor: NodeViewProps['editor'],
   getPos: NodeViewProps['getPos'],
   draft: { title: string; customCss: string | null } | null,
-): DraftPreviewInput | null {
+): DraftPreviewRequest | null {
   const pos = getPos()
   const node = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null
   if (typeof pos !== 'number' || node?.type.name !== 'rawHtml') return null
@@ -58,11 +62,11 @@ function blockPreview(
   )
   const parsed = richTextDocSchema.safeParse(marked.doc.toJSON())
   if (!parsed.success) return null
-  return {
+  return pagePreview({
     title: draft?.title ?? '',
     bodyJson: parsed.data,
     customCss: draft?.customCss ?? null,
-  }
+  })
 }
 
 export function HtmlView({ node, updateAttributes, editor, getPos }: NodeViewProps) {

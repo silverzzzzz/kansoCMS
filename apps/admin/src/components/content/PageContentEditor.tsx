@@ -15,6 +15,7 @@ import {
 import { descendantIds, flattenPageTree } from '../../lib/page-tree.ts'
 import { CodeField } from '../code/CodeField.tsx'
 import { CodeWorkspace } from '../code/CodeWorkspace.tsx'
+import { pagePreview } from '../code/DraftPreview.tsx'
 import { SelectField, TextField } from '../fields.tsx'
 import { Alert } from '../ui.tsx'
 import { ContentForm } from './ContentForm.tsx'
@@ -225,11 +226,11 @@ export function PageContentEditor({
             language="css"
             value={value.customCss}
             onChange={setCss}
-            preview={{
+            preview={pagePreview({
               title: value.content.title,
               bodyJson: value.content.bodyJson,
               customCss: value.customCss,
-            }}
+            })}
             onClose={() => setCssExpanded(false)}
           />
         )}

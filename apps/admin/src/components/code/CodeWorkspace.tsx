@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CodeLanguage } from './CodeEditor.tsx'
 import { CodeField } from './CodeField.tsx'
-import { DraftPreview, type DraftPreviewInput } from './DraftPreview.tsx'
+import { DraftPreview, type DraftPreviewRequest } from './DraftPreview.tsx'
 
 /**
  * The large editor: code on one side, the page with the unsaved draft on the
@@ -19,6 +19,9 @@ export function CodeWorkspace({
   onChange,
   readOnly = false,
   preview,
+  previewControls,
+  previewKey,
+  note = '閉じても書いた内容は残ります。公開するには、ページを保存してください。',
   onClose,
 }: {
   title: string
@@ -27,7 +30,13 @@ export function CodeWorkspace({
   value: string
   onChange: (value: string) => void
   readOnly?: boolean
-  preview: DraftPreviewInput | null
+  preview: DraftPreviewRequest | null
+  /** Extra choices for the preview, such as which page to show, in the header. */
+  previewControls?: ReactNode
+  /** A new key starts the preview afresh (another page: no scroll position to keep). */
+  previewKey?: string | number
+  /** What closing keeps and how to publish, under the title. */
+  note?: string
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -59,9 +68,7 @@ export function CodeWorkspace({
             <h2 id={titleId} className="text-base font-semibold">
               {title}
             </h2>
-            <p className="text-xs text-neutral-600">
-              閉じても書いた内容は残ります。公開するには、ページを保存してください。
-            </p>
+            <p className="text-xs text-neutral-600">{note}</p>
           </div>
           <fieldset className="flex lg:hidden">
             <legend className="sr-only">表示する画面</legend>
@@ -89,6 +96,7 @@ export function CodeWorkspace({
               スマートフォンの幅で見る
             </label>
           )}
+          {previewControls}
           <button type="button" className="ml-auto text-sm underline" onClick={onClose}>
             閉じる
           </button>
@@ -106,7 +114,7 @@ export function CodeWorkspace({
           </section>
           <section aria-label="プレビュー" className={pane('preview')}>
             {preview ? (
-              <DraftPreview input={preview} narrow={narrow} />
+              <DraftPreview key={previewKey} request={preview} narrow={narrow} />
             ) : (
               <p className="text-sm text-neutral-600">プレビューを用意できませんでした。</p>
             )}
